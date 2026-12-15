@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İstanbul Rota Haritası · 伊斯坦堡互動行程地圖 · 1–3 Şubat 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --accent: #f1f5f9;
+      --muted-foreground: #475569;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --chart-1: #0d9488;
+      --chart-2: #0284c7;
+      --chart-3: #d97706;
+      --chart-4: #7c3aed;
+      --chart-5: #e11d48;
+      --warning: #f59e0b;
+      --success: #16a34a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --foreground: #f1f5f9;
+        --card: #111827;
+        --border: #1e293b;
+        --accent: #1e293b;
+        --muted-foreground: #94a3b8;
+        --primary: #14b8a6;
+        --primary-foreground: #042f2e;
+        --chart-1: #2dd4bf;
+        --chart-2: #38bdf8;
+        --chart-3: #fbbf24;
+        --chart-4: #a78bfa;
+        --chart-5: #fb7185;
+        --warning: #fbbf24;
+        --success: #22c55e;
+      }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.75; }
+      75% { transform: scale(1.9); opacity: 0; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.9s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Top Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 id="hdrTitle" class="text-lg sm:text-xl font-bold tracking-tight"></h1>
+            <span id="hdrBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[var(--accent)] text-[var(--foreground)] border border-[var(--border)]"></span>
+          </div>
+          <p id="hdrSub" class="text-xs sm:text-sm text-[var(--muted-foreground)]"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs shrink-0">
+          <!-- Language Switcher -->
+          <div class="flex items-center gap-0.5 bg-[var(--background)] border border-[var(--border)] rounded-lg p-0.5" role="group" aria-label="Dil / 語言">
+            <button data-lang="tr" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer">Türkçe</button>
+            <button data-lang="zh" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer">繁體中文</button>
+            <button data-lang="both" class="lang-btn px-2.5 py-1 rounded-md font-semibold transition cursor-pointer">TR + 繁中</button>
+          </div>
+          <span id="hdrSunset" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]"></span>
+          <span id="hdrWeather" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]"></span>
+        </div>
+      </div>
+
+      <!-- Mode / Day Tabs -->
+      <div id="tabBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pt-2 border-t border-[var(--border)]">
+        <button data-tab="all" class="tab-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"></button>
+        <button data-tab="day1" class="tab-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"></button>
+        <button data-tab="day2" class="tab-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"></button>
+        <button data-tab="day3" class="tab-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"></button>
+        <button data-tab="gemlik" class="tab-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"></button>
+        <button data-tab="budget" class="tab-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"></button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-4 items-start">
+
+      <!-- Left Column: Interactive Animated Map -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden flex flex-col">
+
+        <!-- Map Camera & Zoom Bar -->
+        <div class="px-3 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar whitespace-nowrap">
+            <button data-preset="full" class="preset-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer"></button>
+            <button data-preset="oldcity" class="preset-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer"></button>
+            <button data-preset="bosphorus" class="preset-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer"></button>
+            <button data-preset="asia" class="preset-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer"></button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="autoFollowBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] font-medium transition cursor-pointer"></button>
+            <button id="zoomOutBtn" class="w-7 h-7 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-bold flex items-center justify-center cursor-pointer" title="Uzaklaş / 縮小">−</button>
+            <button id="zoomInBtn" class="w-7 h-7 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-bold flex items-center justify-center cursor-pointer" title="Yakınlaş / 放大">+</button>
+          </div>
+        </div>
+
+        <!-- SVG Map Canvas Stage -->
+        <div id="mapStage" class="relative w-full aspect-[4/3] lg:aspect-[5/4] overflow-hidden select-none touch-none cursor-grab active:cursor-grabbing">
+          <svg id="mapSvg" viewBox="0 0 900 900" class="w-full h-full block" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <pattern id="seaGrid" width="45" height="45" patternUnits="userSpaceOnUse">
+                <path d="M 45 0 L 0 0 0 45" fill="none" stroke="currentColor" stroke-opacity="0.06" stroke-width="1" />
+              </pattern>
+              <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <rect id="seaBg" x="0" y="0" width="900" height="900" />
+            <rect x="0" y="0" width="900" height="900" fill="url(#seaGrid)" id="seaGridRect" />
+
+            <g id="landLayer"></g>
+            <g id="infraLayer"></g>
+            <g id="routeGhostLayer"></g>
+            <g id="routeDoneLayer"></g>
+            <g id="routeActiveLayer"></g>
+            <g id="geoLabelsLayer"></g>
+            <g id="stopsLayer"></g>
+            <g id="activeCalloutLayer"></g>
+            <g id="travelerLayer" pointer-events="none"></g>
+          </svg>
+
+          <!-- Top-Left IST Info -->
+          <div class="pointer-events-none absolute top-2.5 left-2.5 flex flex-col gap-1.5">
+            <div class="px-2.5 py-1 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur-sm text-xs flex items-center gap-1.5 shadow-sm">
+              <span class="font-bold">↖</span>
+              <span id="istInfoText" class="text-[var(--muted-foreground)]"></span>
+            </div>
+          </div>
+
+          <!-- Top-Right Dynamic Scale Bar -->
+          <div class="pointer-events-none absolute top-2.5 right-2.5 px-2.5 py-1.5 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur-sm text-xs flex flex-col items-end gap-1 shadow-sm">
+            <div id="scaleLabel" class="font-mono font-semibold text-[var(--foreground)] leading-none">2 km</div>
+            <div id="scaleBar" class="h-1.5 border-x-2 border-b-2 border-[var(--foreground)] rounded-b-[1px]" style="width: 68px;"></div>
+          </div>
+
+          <!-- Bottom-Left Floating Active Step Pill -->
+          <div id="mapOverlayCard" class="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 sm:right-auto sm:max-w-md bg-[var(--card)]/95 border border-[var(--border)] backdrop-blur-md rounded-xl p-2.5 shadow-lg">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="overlayBadge" class="font-semibold px-2 py-0.5 rounded-md"></span>
+              <span id="overlayMetrics" class="font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+            <div id="overlayTitle" class="text-sm font-bold mt-1 leading-snug"></div>
+            <div id="overlayTransit" class="text-xs font-medium mt-0.5 leading-snug text-[var(--foreground)]"></div>
+            <div id="overlaySub" class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug"></div>
+          </div>
+        </div>
+
+        <!-- Playback Controls + Mode Legend -->
+        <div class="p-3 border-t border-[var(--border)] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="prevBtn" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs font-medium cursor-pointer"></button>
+              <button id="playBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition"></button>
+              <button id="nextBtn" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs font-medium cursor-pointer"></button>
+              <button id="speedBtn" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs font-mono cursor-pointer">1x</button>
+            </div>
+            <div class="flex items-center gap-2.5 text-xs">
+              <span id="stepCounter" class="font-mono text-[var(--muted-foreground)]"></span>
+              <button id="replayBtn" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs cursor-pointer"></button>
+            </div>
+          </div>
+
+          <input id="stepRange" type="range" min="0" max="1" value="0" step="1" class="w-full accent-[var(--primary)] cursor-pointer h-1.5" />
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+            <div id="legendBar" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--muted-foreground)]"></div>
+            <div id="dinnerQuickToggle" class="flex items-center gap-1 bg-[var(--background)] border border-[var(--border)] rounded-lg p-0.5">
+              <span id="dinnerQuickLabel" class="text-xs text-[var(--muted-foreground)] px-1.5"></span>
+              <button data-dinner="ocakbasi" class="dinner-btn text-xs font-medium px-2 py-1 rounded-md cursor-pointer transition"></button>
+              <button data-dinner="meyhane" class="dinner-btn text-xs font-medium px-2 py-1 rounded-md cursor-pointer transition"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Synchronized Details / Steps / Gemlik / Budget -->
+      <aside class="space-y-4">
+
+        <!-- Dynamic Summary KPI Card -->
+        <div id="summaryCard" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="panelTitle" class="text-base font-bold"></h2>
+            <span id="panelTag" class="text-xs px-2 py-0.5 rounded-md bg-[var(--accent)] text-[var(--foreground)]"></span>
+          </div>
+          <div id="kpiGrid" class="grid grid-cols-3 gap-2 text-xs"></div>
+
+          <!-- Tuesday Evening Decision Box -->
+          <div id="dinnerCompareBox" class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span id="dinnerBoxTitle" class="text-xs font-bold"></span>
+              <span id="dinnerBoxSub" class="text-xs text-[var(--muted-foreground)]"></span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <button data-dinner="ocakbasi" class="dinner-card text-left p-2.5 rounded-lg border transition cursor-pointer">
+                <div id="dinOptATitle" class="font-bold"></div>
+                <div id="dinOptADesc" class="text-[var(--muted-foreground)] mt-0.5"></div>
+                <div id="dinOptACost" class="font-mono mt-1 font-semibold"></div>
+              </button>
+              <button data-dinner="meyhane" class="dinner-card text-left p-2.5 rounded-lg border transition cursor-pointer">
+                <div id="dinOptBTitle" class="font-bold"></div>
+                <div id="dinOptBDesc" class="text-[var(--muted-foreground)] mt-0.5"></div>
+                <div id="dinOptBCost" class="font-mono mt-1 font-semibold"></div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bosphorus Public Ferry Tip Box -->
+          <div id="ferryTipBox" class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 text-xs space-y-1">
+            <div id="ferryTipTitle" class="font-bold"></div>
+            <p id="ferryTipBody" class="text-[var(--muted-foreground)] leading-relaxed"></p>
+          </div>
+
+          <!-- Rain B-Plan Box -->
+          <div id="rainPlanBox" class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 text-xs space-y-1">
+            <div id="rainPlanTitle" class="font-bold"></div>
+            <ul id="rainPlanList" class="text-[var(--muted-foreground)] space-y-0.5 leading-relaxed"></ul>
+          </div>
+        </div>
+
+        <!-- Gemlik Return & Hotel Comparison Panel -->
+        <div id="gemlikPanel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div>
+            <h2 id="gemlikTitle" class="text-base font-bold"></h2>
+            <p id="gemlikSub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+          </div>
+          <div id="gemlikCards" class="space-y-2.5"></div>
+          <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 text-xs space-y-1">
+            <div id="gemlikRecTitle" class="font-bold"></div>
+            <p id="gemlikRecBody" class="text-[var(--muted-foreground)] leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Itemized Budget Breakdown Panel -->
+        <div id="budgetPanel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="budgetTitle" class="text-base font-bold"></h2>
+              <p id="budgetSub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+            </div>
+            <span id="budgetBadge" class="text-xs px-2 py-0.5 rounded-md bg-[var(--accent)] font-medium"></span>
+          </div>
+
+          <!-- Live Scenario Selectors -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+              <div id="lblHotelArea" class="font-semibold text-[var(--muted-foreground)]"></div>
+              <div class="flex gap-1">
+                <button data-bhotel="sirkeci" class="b-opt flex-1 px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+                <button data-bhotel="kadikoy" class="b-opt flex-1 px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+              </div>
+              <div class="flex gap-1">
+                <button data-btier="eko" class="b-opt flex-1 px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+                <button data-btier="orta" class="b-opt flex-1 px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+              <div id="lblMeals" class="font-semibold text-[var(--muted-foreground)]"></div>
+              <div class="flex gap-1">
+                <button data-blunch="sokak" class="b-opt flex-1 px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+                <button data-blunch="pandeli" class="b-opt flex-1 px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+              </div>
+              <div class="flex gap-1">
+                <button data-bdinner="ocak_alkolsuz" class="b-opt flex-1 px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+                <button data-bdinner="rakili" class="b-opt flex-1 px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
+            <div id="lblGemlikRoute" class="font-semibold text-[var(--muted-foreground)]"></div>
+            <div class="grid grid-cols-3 gap-1">
+              <button data-bgemlik="sirkeci-emanet" class="b-opt px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+              <button data-bgemlik="kadikoy-harem" class="b-opt px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+              <button data-bgemlik="alibeykoy-t5" class="b-opt px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition"></button>
+            </div>
+          </div>
+
+          <!-- Itemized Table -->
+          <div id="budgetTableWrap" class="overflow-x-auto rounded-xl border border-[var(--border)]"></div>
+
+          <!-- Detailed Food Breakdown -->
+          <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 text-xs space-y-1.5">
+            <div id="foodDetailTitle" class="font-bold"></div>
+            <ul id="foodDetailList" class="space-y-1 text-[var(--muted-foreground)]"></ul>
+          </div>
+        </div>
+
+        <!-- Synchronized Stop List -->
+        <div id="stepsPanel" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h3 id="stepsPanelTitle" class="text-sm font-bold"></h3>
+            <span id="stepsPanelSub" class="text-xs text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="stepsList" class="space-y-1.5"></div>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 0. BILINGUAL HELPER (TR / ZH-TW / BOTH)
+      // =========================================================================
+      const state = {
+        lang: 'both', // 'tr' | 'zh' | 'both'
+        tab: 'all',
+        dinner: 'ocakbasi',
+        gemlikId: 'sirkeci-emanet',
+        stepIdx: 0,
+        legProgress: 1,
+        isPlaying: false,
+        speed: 1,
+        autoFollow: true,
+        vb: { x: 0, y: 0, w: 900, h: 900 },
+        targetVb: { x: 0, y: 0, w: 900, h: 900 },
+        hoverStopIdx: null,
+        budget: {
+          hotelArea: 'sirkeci',
+          hotelTier: 'eko',
+          lunch: 'sokak',
+          dinnerOpt: 'ocak_alkolsuz',
+          gemlik: 'sirkeci-emanet'
+        }
+      };
+
+      function tx(tr, zh, sep = ' · ') {
+        if (state.lang === 'tr') return tr;
+        if (state.lang === 'zh') return zh;
+        return tr + sep + zh;
+      }
+
+      function txBlock(tr, zh) {
+        if (state.lang === 'tr') return tr;
+        if (state.lang === 'zh') return zh;
+        return `<span>${tr}</span><span class="block text-[11px] opacity-85 mt-0.5">${zh}</span>`;
+      }
+
+      // =========================================================================
+      // 1. GEOGRAPHIC PROJECTION
+      // =========================================================================
+      const BOUNDS = { latMin: 40.976, latMax: 41.092, lonMin: 28.928, lonMax: 29.082 };
+      const LOGICAL = 900;
+      const METERS_PER_UNIT = 12940 / LOGICAL;
+
+      function proj(lat, lon) {
+        const x = ((lon - BOUNDS.lonMin) / (BOUNDS.lonMax - BOUNDS.lonMin)) * LOGICAL;
+        const y = ((BOUNDS.latMax - lat) / (BOUNDS.latMax - BOUNDS.latMin)) * LOGICAL;
+        return [Number(x.toFixed(2)), Number(y.toFixed(2))];
+      }
+
+      function ptsStr(coords) {
+        return coords.map(c => proj(c[0], c[1]).join(',')).join(' ');
+      }
+
+      function polyDistMeters(coords) {
+        let total = 0;
+        for (let i = 1; i < coords.length; i++) {
+          const p1 = proj(coords[i - 1][0], coords[i - 1][1]);
+          const p2 = proj(coords[i][0], coords[i][1]);
+          total += Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * METERS_PER_UNIT;
+        }
+        return total;
+      }
+
+      function fmtDist(m) {
+        if (m < 50) return tx('Başlangıç', '起點');
+        if (m < 1000) return Math.round(m / 10) * 10 + ' m';
+        return (m / 1000).toFixed(1).replace('.', ',') + ' km';
+      }
+
+      // =========================================================================
+      // 2. ISTANBUL GEOGRAPHY DATA
+      // =========================================================================
+      const POLY_OLD_CITY = [
+        [41.045, 28.928], [41.041, 28.939], [41.036, 28.944], [41.032, 28.949],
+        [41.029, 28.953], [41.024, 28.961], [41.020, 28.969], [41.0175, 28.9765],
+        [41.0165, 28.9855], [41.0085, 28.9855], [41.0020, 28.9810], [41.0005, 28.9720],
+        [41.0018, 28.9560], [40.9960, 28.928]
+      ];
+      const POLY_EUROPE = [
+        [41.092, 28.928], [41.049, 28.928], [41.044, 28.944], [41.039, 28.950],
+        [41.032, 28.960], [41.026, 28.967], [41.022, 28.974], [41.025, 28.982],
+        [41.033, 28.993], [41.040, 29.002], [41.042, 29.008], [41.047, 29.027],
+        [41.055, 29.035], [41.067, 29.044], [41.076, 29.044], [41.081, 29.055],
+        [41.085, 29.057], [41.092, 29.059]
+      ];
+      const POLY_ASIA = [
+        [41.092, 29.082], [41.092, 29.066], [41.082, 29.066], [41.076, 29.064],
+        [41.074, 29.057], [41.064, 29.057], [41.057, 29.054], [41.051, 29.051],
+        [41.044, 29.042], [41.036, 29.029], [41.029, 29.019], [41.026, 29.014],
+        [41.020, 29.008], [41.011, 29.011], [41.000, 29.017], [40.992, 29.022],
+        [40.985, 29.021], [40.976, 29.033], [40.976, 29.082]
+      ];
+
+      const BRIDGES = [
+        { pts: [[41.0190, 28.9722], [41.0218, 28.9742]] },
+        { pts: [[41.0225, 28.9635], [41.0260, 28.9668]] },
+        { pts: [[41.0457, 29.0295], [41.0448, 29.0415]] },
+        { pts: [[41.0888, 29.0570], [41.0885, 29.0660]] }
+      ];
+
+      const GEO_LABELS = [
+        { tr: 'HALİÇ', zh: '金角灣', lat: 41.0295, lon: 28.9580, type: 'water', always: true },
+        { tr: 'İSTANBUL BOĞAZI', zh: '博斯普魯斯海峽', lat: 41.0580, lon: 29.0470, type: 'water', always: true },
+        { tr: 'MARMARA DENİZİ', zh: '馬爾馬拉海', lat: 40.9910, lon: 28.9850, type: 'water', always: true },
+        { tr: 'Tarihi Yarımada', zh: '歷史半島', lat: 41.0070, lon: 28.9480, type: 'land', always: true },
+        { tr: 'Beyoğlu / Pera', zh: '貝伊奧盧 / 佩拉', lat: 41.0365, lon: 28.9800, type: 'land', always: true },
+        { tr: 'Ortaköy', zh: '奧塔科伊', lat: 41.0485, lon: 29.0250, type: 'land', always: false },
+        { tr: 'Bebek', zh: '貝貝克', lat: 41.0765, lon: 29.0415, type: 'land', always: false },
+        { tr: 'Rumeli Hisarı', zh: '魯梅利堡壘', lat: 41.0842, lon: 29.0525, type: 'land', always: true },
+        { tr: 'Anadolu Hisarı', zh: '安納托利亞堡壘', lat: 41.0820, lon: 29.0695, type: 'land', always: true },
+        { tr: 'Beylerbeyi', zh: '貝勒貝伊', lat: 41.0425, lon: 29.0435, type: 'land', always: false },
+        { tr: 'Üsküdar', zh: '烏斯庫達爾', lat: 41.0250, lon: 29.0240, type: 'land', always: true },
+        { tr: 'Kadıköy', zh: '卡德柯伊', lat: 40.9885, lon: 29.0350, type: 'land', always: true }
+      ];
+
+      // =========================================================================
+      // 3. WAYPOINTS & WATER ROUTES
+      // =========================================================================
+      const P = {
+        havaistInis: [41.0165, 28.9725],
+        otelSirkeci: [41.0145, 28.9768],
+        hocapasa: [41.0150, 28.9752],
+        balikEkmekKarakoy: [41.0226, 28.9746],
+        tunelUst: [41.0282, 28.9737],
+        sultanahmet: [41.0062, 28.9776],
+        yerebatan: [41.0084, 28.9779],
+        kapalicarsi: [41.0107, 28.9681],
+        suleymaniye: [41.0161, 28.9640],
+        vefa: [41.0156, 28.9588],
+        rustempasa: [41.0172, 28.9696],
+        eminonuIskele: [41.0182, 28.9723],
+        uskudarIskele: [41.0266, 29.0150],
+        asiyan: [41.0808, 29.0548],
+        stAntuan: [41.0324, 28.9765],
+        peraPalas: [41.0312, 28.9736],
+        galataKulesi: [41.0256, 28.9741],
+        aliOcakbasi: [41.0234, 28.9718],
+        meyhanePera: [41.0305, 28.9750],
+        madamDespina: [41.0532, 28.9830],
+        balat: [41.0312, 28.9495],
+        kadikoyIskele: [40.9922, 29.0228],
+        kadikoyCarsi: [40.9906, 29.0252],
+        salacak: [41.0235, 29.0095],
+        sirkeciFeribot: [41.0160, 28.9776],
+        haremOtogar: [41.0110, 29.0112],
+        alibeykoyOtogar: [41.0840, 28.9480]
+      };
+
+      const WATER_ROUTES = {
+        eminonuToUskudar: [P.eminonuIskele, [41.0210, 28.9830], [41.0245, 28.9980], P.uskudarIskele],
+        uskudarToAsiyan: [P.uskudarIskele, [41.0340, 29.0180], [41.0425, 29.0315], [41.0520, 29.0425], [41.0640, 29.0495], [41.0740, 29.0510], P.asiyan],
+        sirkeciToKadikoy: [P.otelSirkeci, P.eminonuIskele, [41.0185, 28.9850], [41.0120, 28.9940], [41.0020, 29.0070], P.kadikoyIskele],
+        sirkeciToHarem: [P.otelSirkeci, P.sirkeciFeribot, [41.0188, 28.9855], [41.0165, 28.9920], [41.0130, 29.0030], P.haremOtogar]
+      };
+
+      const T5_TRAM_ROUTE = [
+        P.otelSirkeci, P.eminonuIskele, [41.0220, 28.9615], [41.0298, 28.9502],
+        [41.0410, 28.9430], [41.0535, 28.9385], [41.0695, 28.9430], P.alibeykoyOtogar
+      ];
+
+      // =========================================================================
+      // 4. ITINERARY DATA (TR + ZH-TW)
+      // =========================================================================
+      function buildItinerary(dinnerChoice) {
+        const d2Dinner = dinnerChoice === 'ocakbasi'
+          ? {
+              id: 'd2-dinner',
+              day: 'day2',
+              time: '19:45',
+              titleTr: 'Galata Kulesi Önünden İniş → Ali Ocakbaşı (Karaköy)',
+              titleZh: '途經加拉達塔夜景 → Ali Ocakbaşı（卡拉柯伊）',
+              shortTr: 'Ali Ocakbaşı',
+              shortZh: 'Ali Ocakbaşı',
+              coord: P.aliOcakbasi,
+              mode: 'walk',
+              path: [P.peraPalas, P.galataKulesi, P.aliOcakbasi],
+              durTr: '12 dk yürüyüş',
+              durZh: '步行 12 分鐘',
+              transitTr: 'Pera Palas → Galata Kulesi (fotoğraf) → Ali Ocakbaşı: ~1,0 km yokuş aşağı · Dönüş: otele 12–15 dk düz yürüyüş veya T1 Tramvay (2 durak)',
+              transitZh: '佩拉宮 → 加拉達塔拍照 → 餐廳：下坡步行約 1 公里 · 飯後回飯店：平路步行 12–15 分鐘或搭 T1 輕軌（2 站）',
+              costTr: '~1.500–2.000 TL (alkolsüz) / ~2.500–3.500 TL (rakılı)',
+              costZh: '約 1,500–2,000 里拉（無酒）/ 約 2,500–3,500 里拉（含拉克酒）',
+              noteTr: 'Michelin Bib Gourmand ödüllü, Haliç manzaralı. Yokuş aşağı inerken ışıklandırılmış Galata Kulesi’nin tam önünden geçersiniz. İstanbul meze kültürü ağırlıklı + hafif ızgara. (Rezervasyon şart!)',
+              noteZh: '米其林必比登推薦，坐擁金角灣景觀。下坡途中剛好經過點燈的加拉達塔拍照。主打伊斯坦堡開胃冷盤（Meze）與精緻炭烤。（務必提前訂位！）'
+            }
+          : {
+              id: 'd2-dinner',
+              day: 'day2',
+              time: '19:45',
+              titleTr: 'İstanbul Meze Kültürü: Nezih Meyhane (Asmalı Cavit / Eleos)',
+              titleZh: '伊斯坦堡小酒館與經典冷盤（Asmalı Cavit / Eleos）',
+              shortTr: 'Meyhane (Meze)',
+              shortZh: '經典小酒館',
+              coord: P.meyhanePera,
+              mode: 'walk',
+              path: [P.peraPalas, P.meyhanePera],
+              durTr: '5 dk yürüyüş',
+              durZh: '步行 5 分鐘',
+              transitTr: 'Pera Palas → Asmalımescit: ~350 m (5 dk) · Dönüş: Tünel F2 (90 sn) + T1/yürüyüş (~15 dk) veya ~10 dk taksi',
+              transitZh: '佩拉宮 → 餐廳：步行 5 分鐘 · 回飯店：搭 Tünel 纜車（90 秒）轉 T1 或步行（約 15 分鐘），或搭計程車約 10 分鐘',
+              costTr: '~2.000–3.200 TL / kişi (rakılı)',
+              costZh: '約 2,000–3,200 里拉 / 人（含拉克酒）',
+              noteTr: 'Bursa’da yenecek kebaplar yerine Rum/Ermeni/Osmanlı İstanbul mezelerine (lakerda, topik, tarama, çiroz, pilaki) odaklanın. Canlı TSM için haritada kuzeydeki Madam Despina (Feriköy) de harikadır.',
+              noteZh: '避開布爾薩就能吃到的烤肉，專攻希臘、亞美尼亞與鄂圖曼交融的伊斯坦堡經典冷盤（Meze，如醃鰹魚 Lakerda、洋蔥鷹嘴豆泥球 Topik 等）。想聽現場土耳其古典樂也可考慮北邊的 Madam Despina。'
+            };
+
+        const d1 = [
+          {
+            id: 'd1-1', day: 'day1', time: '18:30–20:45',
+            titleTr: 'Havaist ile Sirkeci / Eminönü İniş',
+            titleZh: '搭乘 Havaist 機場巴士前往 Sirkeci / Eminönü',
+            shortTr: 'Havaist Durağı',
+            shortZh: '機場巴士站',
+            coord: P.havaistInis,
+            mode: 'bus',
+            path: [[41.042, 28.942], [41.026, 28.960], P.havaistInis],
+            durTr: '65–85 dk',
+            durZh: '車程約 65–85 分鐘',
+            transitTr: 'IST Havalimanı → Sirkeci: ~42 km · Havaist Otobüsü (~400–470 TL)',
+            transitZh: 'IST 機場 → Sirkeci：約 42 公里 · Havaist 機場巴士（約 400–470 里拉）',
+            costTr: '~400–470 TL / kişi',
+            costZh: '約 400–470 里拉 / 人',
+            noteTr: 'TK0125 ~18:30 civarı iner. Pasaport, valiz ve Pazartesi akşam trafiğiyle otele varış 21:00’i bulabilir.',
+            noteZh: 'TK0125 預計 18:30 抵達。加上通關、領行李與週一傍晚下班車潮，抵達飯店可能接近 21:00。'
+          },
+          {
+            id: 'd1-2', day: 'day1', time: '20:45',
+            titleTr: 'Otel Check-in (Sirkeci / Karaköy · Avrupa Yakası)',
+            titleZh: '飯店入住（Sirkeci / Karaköy · 歐洲區）',
+            shortTr: 'Otel Üssü',
+            shortZh: '下榻飯店',
+            coord: P.otelSirkeci,
+            mode: 'walk',
+            path: [P.havaistInis, P.otelSirkeci],
+            durTr: '6 dk yürüyüş',
+            durZh: '步行 6 分鐘',
+            transitTr: 'Havaist Durağı → Sirkeci Otel: ~450 m · Düz ayak yürüyüş (5–8 dk)',
+            transitZh: '巴士站 → 飯店：約 450 公尺 · 平路步行（5–8 分鐘，拉行李輕鬆）',
+            costTr: 'Oda ~3.000–5.500 TL/gece (2 kişi)',
+            costZh: '雙人房約 3,000–5,500 里拉 / 晚（含早餐）',
+            noteTr: '2 gece tek otelde kalmak valiz/check-in vakit kaybını önler. Sirkeci düz ayak olduğu için ulaşım ve valiz çok rahat.',
+            noteZh: '連住兩晚同一間飯店最省時，不用中途換飯店搬行李。Sirkeci 地勢平坦，搭輕軌、渡輪、跨海捷運都超方便。'
+          },
+          {
+            id: 'd1-3', day: 'day1', time: '21:15',
+            titleTr: 'İlk Akşam: Hocapaşa (Çorba/Hafif) veya Karaköy Balık Dürüm',
+            titleZh: '首日晚餐：Hocapaşa 熱湯輕食 或 卡拉柯伊烤魚捲',
+            shortTr: 'Hocapaşa / Balık Dürüm',
+            shortZh: '熱湯或烤魚捲',
+            coord: P.hocapasa,
+            mode: 'walk',
+            path: [P.otelSirkeci, P.hocapasa],
+            durTr: '3–12 dk yürüyüş',
+            durZh: '步行 3–12 分鐘',
+            transitTr: 'Seçenek A: Hocapaşa Sokak (otele 3 dk) · Seçenek B: Galata Köprüsü → Karaköy Balık Dürüm (~1 km, 12 dk)',
+            transitZh: '選項 A：飯店旁 3 分鐘 Hocapaşa 美食巷喝熱湯 · 選項 B：走過加拉達大橋 12 分鐘去卡拉柯伊吃道地烤魚捲',
+            costTr: '~250–400 TL / kişi',
+            costZh: '約 250–400 里拉 / 人',
+            noteTr: 'Uzun uçuş ve Şubat soğuğunda yorgunsanız otelin dibindeki Hocapaşa’da sıcak çorba & hafif atıştırma. Enerjiniz yerindeyse İstanbul’a özgü baharatlı, nar ekşili Karaköy balık dürüm (uskumru) harika bir başlangıç olur.',
+            noteZh: '長途飛行加上二月寒風，如果累了就在飯店旁的 Hocapaşa 喝碗熱湯早點休息；體力夠的話，走過橋吃伊斯坦堡獨有的香料石榴醬烤鯖魚捲（Balık Dürüm），超適合不愛吃甜的人！'
+          }
+        ];
+
+        const d2 = [
+          {
+            id: 'd2-1', day: 'day2', time: '09:00',
+            titleTr: 'Otelde Kahvaltı → Yerebatan Sarnıcı (Açılışta, Sırasız)',
+            titleZh: '飯店早餐 → 地下水宮殿（開門第一批免排隊）',
+            shortTr: 'Yerebatan Sarnıcı',
+            shortZh: '地下水宮殿',
+            coord: P.yerebatan,
+            mode: 'walk',
+            path: [P.otelSirkeci, P.yerebatan],
+            durTr: '12 dk yürüyüş',
+            durZh: '步行 12 分鐘',
+            transitTr: 'Sirkeci → Yerebatan: ~1,0 km · Yürüyüş (12 dk) veya T1 Tramvay (2 durak)',
+            transitZh: 'Sirkeci → 地下水宮殿：步行約 1 公里（12 分鐘）或搭 T1 輕軌 2 站',
+            costTr: 'TC uygun tarife / Yabancı ~1.500–2.100 TL',
+            costZh: '土耳其籍優惠票 / 外國人約 1,500–2,100 里拉',
+            noteTr: 'Tüm gezideki tek ücretli müze. 09:00 açılışta gidince gişe sırası neredeyse yok. 336 sütun, loş ışık ve Medusa başları.',
+            noteZh: '整趟行程唯一付費景點！早上 9 點一開門就去幾乎不用排隊（10 點後常排 45 分鐘以上）。336 根石柱與梅杜莎頭像非常震撼。'
+          },
+          {
+            id: 'd2-2', day: 'day2', time: '09:50',
+            titleTr: 'Sultanahmet Camii, Hipodrom & Ayasofya (Dıştan)',
+            titleZh: '藍色清真寺、古羅馬賽馬場 ＆ 聖索菲亞外觀拍照',
+            shortTr: 'Sultanahmet',
+            shortZh: '蘇丹艾哈邁德廣場',
+            coord: P.sultanahmet,
+            mode: 'walk',
+            path: [P.yerebatan, P.sultanahmet],
+            durTr: '3 dk yürüyüş',
+            durZh: '步行 3 分鐘',
+            transitTr: 'Yerebatan → Sultanahmet Meydanı: ~300 m · Yürüyüş (3 dk)',
+            transitZh: '地下水宮殿 → 廣場：步行 3 分鐘（約 300 公尺）',
+            costTr: '0 TL (Ücretsiz)',
+            costZh: '免費（0 里拉）',
+            noteTr: 'Hipodrom (Dikilitaş), Sultanahmet Camii içi ve Ayasofya meydan fotoğrafları tamamen ücretsiz.',
+            noteZh: '免費參觀藍色清真寺內部、埃及方尖碑，並在廣場拍攝聖索菲亞大教堂外觀（外國人進聖索菲亞樓上展廳約 25 歐元，拍外觀即可）。'
+          },
+          {
+            id: 'd2-3', day: 'day2', time: '11:00',
+            titleTr: 'Kapalıçarşı & Zincirli Han',
+            titleZh: '有頂大市集 ＆ Zincirli Han 百年中庭',
+            shortTr: 'Zincirli Han',
+            shortZh: '有頂大市集',
+            coord: P.kapalicarsi,
+            mode: 'walk',
+            path: [P.sultanahmet, [41.0085, 28.9720], P.kapalicarsi],
+            durTr: '12 dk yürüyüş',
+            durZh: '步行 12 分鐘',
+            transitTr: 'Sultanahmet → Kapalıçarşı: ~1,0 km · Yürüyüş (12 dk)',
+            transitZh: '廣場 → 有頂大市集：步行 12 分鐘（約 1 公里）',
+            costTr: '0 TL (Ücretsiz)',
+            costZh: '免費（0 里拉）',
+            noteTr: 'Alışverişten çok atmosfer ve fotoğraf için! Sarı-kırmızı avlulu Zincirli Han’ı mutlaka görün. (Yağmurda harika kapalı alan.)',
+            noteZh: '重點在感受百年市集氛圍與拍照！必看市集內紅黃配色、超上相的 Zincirli Han 商隊驛站中庭（下雨時也是絕佳室內躲雨點）。'
+          },
+          {
+            id: 'd2-4', day: 'day2', time: '12:00',
+            titleTr: 'Süleymaniye Camii & Teras → Vefa Bozacısı',
+            titleZh: '蘇萊曼尼耶清真寺觀景台 → 百年 Vefa 博札老店',
+            shortTr: 'Süleymaniye & Vefa',
+            shortZh: '蘇萊曼尼耶與博札',
+            coord: P.vefa,
+            mode: 'walk',
+            path: [P.kapalicarsi, P.suleymaniye, P.vefa],
+            durTr: '16 dk yürüyüş',
+            durZh: '步行 16 分鐘',
+            transitTr: 'Kapalıçarşı → Süleymaniye → Vefa: ~850 m + 550 m · Yürüyüş (16 dk)',
+            transitZh: '大市集 → 清真寺 → Vefa 老店：步行共約 16 分鐘',
+            costTr: 'Camii 0 TL · Boza paylaşım ~70 TL/kişi',
+            costZh: '清真寺免費 · 博札合喝約 70 里拉 / 人',
+            noteTr: 'Öğle namazından (~13:20) önce camide olun; İstanbul’un en iyi ücretsiz Haliç/Boğaz terası. Ardından 1876 tarihli Vefa Bozacısı’nda hafif tatlı-ekşi kış bozasını tek bardak alıp leblebiyle paylaşın.',
+            noteZh: '記得在午間禮拜（約 13:20）前參觀！這裡有免費俯瞰金角灣與海峽的絕美露台。接著去 1876 年創立的 Vefa 老店，點一杯冬季限定的微酸發酵小米飲 Boza（加烤鷹嘴豆與肉桂）兩人分著嚐鮮。'
+          },
+          {
+            id: 'd2-5', day: 'day2', time: '13:00',
+            titleTr: 'Öğle Yemeği (Süleymaniye Kuru Fasulye) & Mısır Çarşısı',
+            titleZh: '午餐（蘇萊曼尼耶招牌燉白豆飯）＆ 香料市集',
+            shortTr: 'Öğle & Mısır Çarşısı',
+            shortZh: '燉豆飯與香料市集',
+            coord: P.rustempasa,
+            mode: 'walk',
+            path: [P.vefa, [41.0168, 28.9660], P.rustempasa],
+            durTr: '12 dk yürüyüş',
+            durZh: '步行 12 分鐘',
+            transitTr: 'Vefa → Mısır Çarşısı: ~1,1 km · Yürüyüş (12 dk yokuş aşağı)',
+            transitZh: 'Vefa → 香料市集：下坡步行 12 分鐘（約 1.1 公里）',
+            costTr: 'Girişler 0 TL · Öğle ~300–500 TL (Pandeli ~1.200 TL)',
+            costZh: '免費逛 · 午餐約 300–500 里拉（Pandeli 約 1,200 里拉）',
+            noteTr: 'İstanbul’a özgü sade öğle: Süleymaniye karşısında kuru fasulye + pilav + turşu ya da Mısır Çarşısı çevresinde esnaf lokantası / Pandeli. Rüstem Paşa Camii vakit kalırsa opsiyonel. 14:20’de iskeleye inin.',
+            noteZh: '在地必吃午餐：清真寺對面的經典燉白豆飯配醃漬小菜（Kuru Fasulye），或到香料市集附近吃家常菜 / 百年名店 Pandeli。14:20 記得往碼頭移動搭船。'
+          },
+          {
+            id: 'd2-6', day: 'day2', time: '14:40–16:40',
+            titleTr: 'Şehir Hatları Kısa Boğaz Turu (Eminönü 14:40 · Aktarmasız)',
+            titleZh: '國營渡輪「博斯普魯斯海峽短程遊船」（14:40 直達免轉乘）',
+            shortTr: 'Kısa Boğaz Turu',
+            shortZh: '海峽短程遊船',
+            coord: P.asiyan,
+            mode: 'ferry',
+            path: WATER_ROUTES.eminonuToUskudar.concat(WATER_ROUTES.uskudarToAsiyan.slice(1), WATER_ROUTES.uskudarToAsiyan.slice(0, -1).reverse(), [[41.0245, 28.9980], [41.0210, 28.9830], P.eminonuIskele]),
+            durTr: '~2 sa vapur (gidiş-dönüş)',
+            durZh: '來回船程約 2 小時',
+            transitTr: 'Eminönü İskelesi 14:40 kalkış → Üsküdar · Ortaköy · Bebek · Hisarlar önünden aktarmasız Eminönü dönüş',
+            transitZh: 'Eminönü 碼頭 14:40 開船 → 途經奧塔科伊、貝貝克水岸豪宅與兩大堡壘 → 原船直達返回 Eminönü',
+            costTr: 'TC ~170 TL · Yabancı ~340 TL (+ çay/simit ~70 TL)',
+            costZh: '土耳其籍約 170 里拉 / 外國人約 340 里拉（船上紅茶+芝麻圈約 70 里拉）',
+            noteTr: 'Özel turistik tekneler yerine resmi Şehir Hatları vapuru! Güvertede ince belli çay & simit eşliğinde tüm Boğaz yalılarını ve köprüleri görürsünüz. (Gitmeden güncel kış saatini teyit edin.)',
+            noteZh: '不搭觀光陷阱私船，搭官方國營渡輪最道地！在甲板上喝鬱金香杯紅茶配芝麻圈（Simit），沿途欣賞歐亞兩岸水岸別墅與大橋。（出發前請再確認冬季船班時間）'
+          },
+          {
+            id: 'd2-7', day: 'day2', time: '16:40–17:15',
+            titleTr: 'Galata Köprüsü Yürüyüşü → Tarihi Tünel Füniküleri (F2)',
+            titleZh: '漫步加拉達大橋 → 搭乘百年 Tünel 地下纜車（F2 免爬坡）',
+            shortTr: 'Galata & Tünel (F2)',
+            shortZh: '加拉達橋與百年纜車',
+            coord: P.tunelUst,
+            mode: 'transit',
+            path: [P.eminonuIskele, [41.0200, 28.9735], P.balikEkmekKarakoy, P.tunelUst],
+            durTr: '15 dk yürüyüş + 90 sn Tünel',
+            durZh: '步行 15 分鐘 + 纜車 90 秒',
+            transitTr: 'Eminönü → Galata Köprüsü → Karaköy (~1 km, 15 dk) → F2 Tarihi Tünel ile 90 saniyede yokuşsuz Beyoğlu çıkışı',
+            transitZh: 'Eminönü → 加拉達大橋看釣客 → 卡拉柯伊（步行 15 分鐘）→ 搭 1875 年啟用的 F2 百年地下纜車，90 秒輕鬆直上貝伊奧盧！',
+            costTr: 'Tünel ~45 TL (İstanbulkart)',
+            costZh: '纜車約 45 里拉（刷伊斯坦堡卡）',
+            noteTr: 'Müze koşturmacası ve dik Galata yokuşu yok! 1875’ten kalma dünyanın en eski metrolarından Tünel ile 90 saniyede doğrudan İstiklal’in başına çıkıyorsunuz.',
+            noteZh: '省去逛博物館趕時間與爬陡坡的辛苦！直接體驗世界最古老地鐵之一（1875 年完工），90 秒直達獨立大街起點。'
+          },
+          {
+            id: 'd2-8', day: 'day2', time: '17:15–18:15',
+            titleTr: 'İstiklal Caddesi & St. Antuan Kilisesi (Akşam Işıkları)',
+            titleZh: '獨立大街夜景、復古紅電車 ＆ 聖安東尼天主堂',
+            shortTr: 'İstiklal & St. Antuan',
+            shortZh: '獨立大街與天主堂',
+            coord: P.stAntuan,
+            mode: 'walk',
+            path: [P.tunelUst, P.stAntuan],
+            durTr: '10 dk yürüyüş + 1 sa gezinti',
+            durZh: '步行 10 分鐘 + 悠閒逛 1 小時',
+            transitTr: 'Tünel Meydanı → İstiklal Caddesi → St. Antuan Kilisesi: ~750 m · Düz yürüyüş',
+            transitZh: 'Tünel 廣場 → 獨立大街 → 聖安東尼天主堂：平路步行約 750 公尺',
+            costTr: 'St. Antuan 0 TL · Islak hamburger (opsiyonel) ~80 TL',
+            costZh: '天主堂免費 · 濕漢堡嚐鮮（選配）約 80 里拉',
+            noteTr: 'Akşam ışıkları altında İstiklal atmosferi, kırmızı nostaljik tramvay ve St. Antuan Kilisesi’nin avlusu (ücretsiz). Canınız çekerse İstanbul’a özgü sarımsaklı domates soslu ıslak hamburgeri ayaküstü tadabilirsiniz.',
+            noteZh: '欣賞華燈初上的獨立大街、經典紅色叮叮車，免費參觀紅磚建築聖安東尼天主堂。肚子有點餓的話，可以路邊嚐鮮伊斯坦堡獨有的蒜香番茄醬「濕漢堡」（Islak Hamburger）。'
+          },
+          {
+            id: 'd2-9', day: 'day2', time: '18:15–19:15',
+            titleTr: 'Pera Palas Lobisi (1 Saatlik Sıcak Çay/Kahve Molası)',
+            titleZh: '佩拉宮飯店大廳（1 小時暖身茶飲與咖啡時光）',
+            shortTr: 'Pera Palas',
+            shortZh: '佩拉宮飯店',
+            coord: P.peraPalas,
+            mode: 'walk',
+            path: [P.stAntuan, P.peraPalas],
+            durTr: '7 dk yürüyüş + 1 sa mola',
+            durZh: '步行 7 分鐘 + 休息 1 小時',
+            transitTr: 'St. Antuan → Pera Palas Oteli: ~500 m · Yürüyüş (7 dk)',
+            transitZh: '天主堂 → 佩拉宮飯店：步行約 7 分鐘（500 公尺）',
+            costTr: 'Sadece kahve/çay ~350–500 TL / kişi',
+            costZh: '單點茶或咖啡約 350–500 里拉 / 人',
+            noteTr: '1892 tarihli Orient Express otelinde tatlı yemeden, sadece tarihi atmosferde 1 saat rahatça oturup ısınıp dinlenin; akşam yemeğine iştah kalsın.',
+            noteZh: '1892 年為東方快車旅客打造的百年傳奇飯店！不點甜點、只喝杯熱茶或咖啡，在優雅歷史氛圍裡暖身休息 1 小時，把胃留給晚餐。'
+          },
+          d2Dinner
+        ];
+
+        const d3 = [
+          {
+            id: 'd3-1', day: 'day3', time: '09:30–11:30',
+            titleTr: 'Check-out (Valizler Otelde 0 TL) → T5 ile Balat & Balat Turşucusu',
+            titleZh: '退房（行李免費寄飯店）→ 搭 T5 輕軌遊巴拉特老街 ＆ 百年醃漬店',
+            shortTr: 'Balat & Turşucu',
+            shortZh: '巴拉特與醃漬店',
+            coord: P.balat,
+            mode: 'transit',
+            path: [P.otelSirkeci, P.eminonuIskele, [41.0220, 28.9615], [41.0298, 28.9502], P.balat],
+            durTr: '6 dk yürüme + 15 dk tramvay',
+            durZh: '步行 6 分鐘 + 輕軌 15 分鐘',
+            transitTr: 'Sirkeci → Eminönü T5 (400 m) → Balat: ~4 km · T5 Tramvay (~15 dk, ~45 TL)',
+            transitZh: 'Sirkeci → Eminönü T5 站（400 公尺）→ 巴拉特：輕軌約 15 分鐘（約 45 里拉）',
+            costTr: '~45 TL tramvay · Girişler 0 TL · Turşucu ~70–100 TL',
+            costZh: '輕軌約 45 里拉 · 景點免費 · 醃漬店約 70–100 里拉',
+            noteTr: 'Valizleri akşama (18:30) kadar otel resepsiyonuna ücretsiz bırakın. Demir Kilise (0 TL), Kırmızı Mektep, renkli sokaklar ve mutlaka Balat Turşucusu’nda acılı/sade turşu suyu & karışık turşu!',
+            noteZh: '行李免費寄放飯店櫃檯到傍晚 18:30！雙手空空逛保加利亞鐵教堂（免費）、紅學校、彩色木屋老街，必喝超爽口的百年「巴拉特醃漬店」酸黃瓜汁與綜合醃菜！'
+          },
+          {
+            id: 'd3-2', day: 'day3', time: '11:45–12:30',
+            titleTr: 'Balat → Eminönü (T5) → Eller Boş Kadıköy Vapuru',
+            titleZh: '巴拉特 → Eminönü（T5）→ 雙手空空搭渡輪去亞洲區卡德柯伊',
+            shortTr: 'Kadıköy Vapuru',
+            shortZh: '卡德柯伊渡輪',
+            coord: P.kadikoyIskele,
+            mode: 'ferry',
+            path: [P.balat, [41.0298, 28.9502], [41.0220, 28.9615], P.eminonuIskele].concat(WATER_ROUTES.sirkeciToKadikoy.slice(2)),
+            durTr: '15 dk tramvay + 20 dk vapur',
+            durZh: '輕軌 15 分鐘 + 渡輪 20 分鐘',
+            transitTr: 'Balat → Eminönü (T5, 15 dk) → Eminönü–Kadıköy Vapuru (20 dk, trafiksiz)',
+            transitZh: '巴拉特 → Eminönü（T5 輕軌 15 分鐘）→ 搭 20 分鐘跨洲渡輪直達卡德柯伊（完全不塞車）',
+            costTr: '~90 TL (T5 + Vapur)',
+            costZh: '共約 90 里拉（輕軌 + 渡輪）',
+            noteTr: 'Valizler otelde kaldığı için öğlen otele uğramadan direkt 20 dakikalık manzaralı vapurla Anadolu Yakası’na geçiyorsunuz.',
+            noteZh: '因為行李留在飯店，中午完全不用回頭搬行李，直接搭 20 分鐘賞海景渡輪跨越歐亞大陸！'
+          },
+          {
+            id: 'd3-3', day: 'day3', time: '12:30–16:45',
+            titleTr: 'Kadıköy Balıkçılar Çarşısı & Moda Sahili (Yerel Yaşam)',
+            titleZh: '卡德柯伊傳統市場 ＆ 莫達海濱散步（道地日常）',
+            shortTr: 'Kadıköy & Moda',
+            shortZh: '卡德柯伊與莫達',
+            coord: P.kadikoyCarsi,
+            mode: 'walk',
+            path: [P.kadikoyIskele, P.kadikoyCarsi],
+            durTr: '5 dk yürüyüş + rahat tempo',
+            durZh: '步行 5 分鐘 + 悠閒慢遊',
+            transitTr: 'Kadıköy İskele → Balıkçılar Çarşısı & Moda Sahili: ~350 m · Yürüyüş (5 dk)',
+            transitZh: '碼頭 → 傳統魚市場與莫達海濱：步行 5 分鐘（約 350 公尺）',
+            costTr: 'Öğle & kahve ~350–550 TL / kişi',
+            costZh: '午餐與咖啡約 350–550 里拉 / 人',
+            noteTr: 'Balık, peynir, turşu tezgâhları, sahaflar, midye dolma / kokoreç veya esnaf lokantası; ardından Moda’da bol kedili sokaklar, tasarım dükkânları ve deniz kenarı kahve. En geç 16:45–17:00’de Salacak’a geçin.',
+            noteZh: '伊斯坦堡最具生活感的亞洲區！逛海鮮、起司、醃菜攤、二手書店，嚐嚐淡菜飯或在地小館；接著散步到超多貓咪的莫達文青街區與海邊喝咖啡。最晚 16:45–17:00 出發去 Salacak 看夕陽。'
+          },
+          {
+            id: 'd3-4', day: 'day3', time: '17:00–18:15',
+            titleTr: 'Üsküdar Şemsi Paşa & Salacak Camlı/Isıtmalı Kafe (Kız Kulesi Gün Batımı)',
+            titleZh: '烏斯庫達爾海濱 ＆ 暖氣景觀咖啡廳（少女塔夕陽）',
+            shortTr: 'Salacak Kafe & Kız Kulesi',
+            shortZh: '少女塔夕陽咖啡廳',
+            coord: P.salacak,
+            mode: 'transit',
+            path: [P.kadikoyCarsi, [41.0095, 29.0175], P.salacak],
+            durTr: '20–30 dk otobüs/dolmuş',
+            durZh: '公車 / 小巴 20–30 分鐘',
+            transitTr: 'Kadıköy → Salacak: ~3,8 km · 12/12A Otobüs veya Dolmuş (iş çıkışı başlangıcı 20–30 dk, ~45 TL)',
+            transitZh: '卡德柯伊 → Salacak：約 3.8 公里 · 搭 12/12A 公車或小巴（下班尖峰初段約 20–30 分鐘，約 45 里拉）',
+            costTr: 'Yol ~45 TL · Kafede çay/kahve ~100–200 TL',
+            costZh: '車資約 45 里拉 · 景觀咖啡廳茶飲約 100–200 里拉',
+            noteTr: 'Mimar Sinan’ın deniz sıfırı Şemsi Paşa Camii sonrası Şubat soğuğunda dışarıda üşümek yerine Salacak sahilindeki camlı/ısıtmalı kafelerden birinde oturup Kız Kulesi’ne karşı (~18:20) gün batımını izleyin!',
+            noteZh: '先拍海邊精巧的 Şemsi Paşa 清真寺，接著避開二月冷風，直接進 Salacak 海濱的玻璃暖氣景觀咖啡廳，喝著熱茶輕鬆欣賞博斯普魯斯海峽與少女塔夕陽（約 18:20）！'
+          },
+          {
+            id: 'd3-5', day: 'day3', time: '18:20–19:30',
+            titleTr: 'Marmaray (4 dk, Ters Yön) → Valiz Al → Harem Feribotu & Gemlik Otobüsü',
+            titleZh: '海底捷運（4 分鐘、離峰反向）→ 回飯店拿行李 → 哈雷姆渡輪搭客運去 Gemlik',
+            shortTr: 'Marmaray → Harem → Gemlik',
+            shortZh: '拿行李搭客運去 Gemlik',
+            coord: P.haremOtogar,
+            mode: 'bus',
+            path: [P.salacak, P.uskudarIskele, P.otelSirkeci, P.sirkeciFeribot, P.haremOtogar],
+            durTr: '4 dk Marmaray + 20 dk feribot + ~1,5 sa otobüs',
+            durZh: '海底捷運 4 分鐘 + 渡輪 20 分鐘 + 客運約 1.5 小時',
+            transitTr: 'Üsküdar → Sirkeci Marmaray (4 dk, kara trafiği sıfır, ters yön) → Valiz al (0 TL) → Sirkeci–Harem Arabalı Vapur (20 dk) → Harem Otogarı',
+            transitZh: '烏斯庫達爾 → Sirkeci 海底捷運（1 站 4 分鐘、無塞車且為下班反向、手上無行李）→ 回飯店領行李 → 步行 3 分鐘搭寬敞的 Sirkeci–Harem 汽車渡輪（20 分鐘）直達哈雷姆巴士總站',
+            costTr: 'Marmaray ~45 TL · Feribot ~54–110 TL · Gemlik otobüs ~550–700 TL',
+            costZh: '捷運約 45 里拉 · 渡輪約 54–110 里拉 · 客運約 550–700 里拉',
+            noteTr: 'Valizleri aldıktan sonra tekrar Marmaray’a binmeyin: otele 3 dk mesafedeki geniş Sirkeci–Harem feribotuyla direkt Harem Otogarı kapısına inersiniz. Otobüs köprü trafiğine girmeden ~1,5–2 saatte Gemlik’e varır!',
+            noteZh: '領完行李後不要再擠捷運：走 3 分鐘搭超寬敞的 Sirkeci–Harem 渡輪，下船就是哈雷姆巴士總站門口！客運不用過跨海大橋塞車，約 1.5–2 小時直達 Gemlik！'
+          }
+        ];
+
+        return { day1: d1, day2: d2, day3: d3, all: d1.concat(d2, d3) };
+      }
+
+      const GEMLIK_OPTIONS = [
+        {
+          id: 'sirkeci-emanet',
+          badgeTr: 'ÖNERİLEN · SIFIR GÜNDÜZ YÜKÜ',
+          badgeZh: '推薦 · 白天零行李',
+          badgeStyle: 'success',
+          titleTr: '1) Tek Otel Sirkeci’de (0 TL Emanet) → Marmaray (4 dk) + Harem Feribotu',
+          titleZh: '1) 住 Sirkeci 飯店（免費寄放）→ 傍晚 4 分鐘捷運拿行李 + 哈雷姆渡輪',
+          totalCost: '~650 – 850 TL / ' + 'kişi',
+          totalCostZh: '約 650 – 850 里拉 / 人',
+          breakdownTr: 'Üsküdar→Sirkeci Marmaray (~45 TL) + Otelden valiz (0 TL) + Sirkeci→Harem feribot (~54–110 TL) + Harem→Gemlik (~550–700 TL)',
+          breakdownZh: '海底捷運（約 45 里拉）+ 飯店免費領行李（0 里拉）+ 哈雷姆渡輪（約 54–110 里拉）+ 客運（約 550–700 里拉）',
+          durationTr: '4 dk Marmaray + 20 dk feribot + ~1,5–2 sa otobüs',
+          durationZh: '捷運 4 分鐘 + 渡輪 20 分鐘 + 客運約 1.5–2 小時',
+          luggageTr: 'En Zahmetsiz (Gündüz 0 valiz · Feribot geniş ve düz ayak)',
+          luggageZh: '最輕鬆（白天完全無行李 · 渡輪空間大不用搬樓梯）',
+          prosTr: 'Havalimanı gelişi, 2. gün Yarımada ve Salı akşamı otele dönüş çok rahat; gündüz valiz taşıma ve emanet ücreti yok',
+          prosZh: '機場往返、第二天老城區步行與週二晚餐回飯店都超順；第三天白天免搬行李、免付寄放費',
+          consTr: 'Akşam 18:20’de Üsküdar’dan Sirkeci’ye valiz almaya geçmek ~20–25 dk ekler (ters yön olduğu için sakin)',
+          consZh: '傍晚 18:20 需花約 20–25 分鐘跨海回飯店拿行李（屬下班反向人潮少、無塞車）',
+          stops: [
+            { titleTr: 'Salacak Kafe → Üsküdar Marmaray (18:20)', titleZh: 'Salacak 咖啡廳 → 烏斯庫達爾捷運站（18:20）', coord: P.uskudarIskele, mode: 'transit', path: [P.salacak, P.uskudarIskele], transitTr: 'Salacak → Üsküdar Marmaray: ~900 m (10 dk yürüyüş)', transitZh: 'Salacak → 捷運站：步行約 10 分鐘（900 公尺）', noteTr: 'Gün batımı sonrası yürüyerek Marmaray’a geçin', noteZh: '看完夕陽散步到地鐵站' },
+            { titleTr: 'Sirkeci Otelden Valizleri Alma (18:35)', titleZh: '回 Sirkeci 飯店領取行李（18:35）', coord: P.otelSirkeci, mode: 'walk', path: [P.uskudarIskele, P.otelSirkeci], transitTr: 'Üsküdar → Sirkeci Marmaray (4 dk, 1 durak, ters yön)', transitZh: '海底捷運 1 站 4 分鐘（下班反向、無塞車）', noteTr: 'Valizler gün boyu otelde ücretsiz bekler', noteZh: '行李免費寄放在飯店櫃檯，快速領取即可出發' },
+            { titleTr: 'Sirkeci–Harem Feribotu → Harem Otogarı (~19:30)', titleZh: 'Sirkeci–Harem 渡輪 → 哈雷姆巴士總站（約 19:30）', coord: P.haremOtogar, mode: 'ferry', path: WATER_ROUTES.sirkeciToHarem, transitTr: 'Sirkeci → Harem Arabalı Vapur (20 dk, direkt otogar kapısı)', transitZh: '寬敞汽車渡輪 20 分鐘，下船即達巴士總站門口', noteTr: 'Köprü trafiğine girmeden ~1,5–2 saatte Gemlik’e varış', noteZh: '客運免過跨海大橋塞車，約 1.5–2 小時直達 Gemlik' }
+          ]
+        },
+        {
+          id: 'kadikoy-harem',
+          badgeTr: 'ANADOLU YAKASI OTEL SEÇENEĞİ',
+          badgeZh: '住亞洲區飯店方案',
+          badgeStyle: 'accent',
+          titleTr: '2) Tek Otel Kadıköy’de → 12H Otobüs / Taksi + Harem→Gemlik',
+          titleZh: '2) 連住兩晚卡德柯伊飯店 → 公車/計程車直達哈雷姆搭客運',
+          totalCost: '~595 – 790 TL / kişi',
+          totalCostZh: '約 595 – 790 里拉 / 人',
+          breakdownTr: 'Otelde ücretsiz emanet (0 TL) + 12H İETT (~45 TL) veya 10 dk taksi (~90 TL/kişi) + Harem→Gemlik (~550–700 TL)',
+          breakdownZh: '飯店免費寄放 + 公車（約 45 里拉）或計程車 10 分鐘 + 客運（約 550–700 里拉）',
+          durationTr: '10–15 dk Harem’e geçiş + ~1,5–2 sa otobüs',
+          durationZh: '10–15 分鐘到巴士站 + 客運約 1.5–2 小時',
+          luggageTr: 'Çok Rahat (Çarşamba zaten Anadolu Yakası’ndasınız)',
+          luggageZh: '超順手（第三天人就在亞洲區）',
+          prosTr: 'Çarşamba akşamı Avrupa Yakası’na hiç geçmeden direkt Harem’e inersiniz',
+          prosZh: '週三傍晚完全不用回歐洲區拿行李，直接去巴士站',
+          consTr: 'Salı gecesi Karaköy/Beyoğlu’ndaki yemekten sonra Kadıköy’e dönüş ~30–40 dk sürer',
+          consZh: '週二晚餐在歐洲區吃完後，回卡德柯伊飯店需搭車/渡輪約 30–40 分鐘',
+          stops: [
+            { titleTr: 'Otel Emanet (Kadıköy)', titleZh: '卡德柯伊飯店領行李', coord: P.kadikoyCarsi, mode: 'walk', path: [P.kadikoyCarsi], transitTr: 'Otelden çıkış (0 m)', transitZh: '飯店櫃檯直接領取', noteTr: 'Valizler ücretsiz otelde bekler', noteZh: '免費寄放於飯店' },
+            { titleTr: 'Harem Otogarı (Kadıköy’den 10 dk)', titleZh: '哈雷姆巴士總站（距卡德柯伊 10 分鐘）', coord: P.haremOtogar, mode: 'bus', path: [P.kadikoyCarsi, [41.0010, 29.0165], P.haremOtogar], transitTr: 'Kadıköy → Harem: ~3,0 km · 12H Otobüs (15 dk) veya Taksi (10 dk)', transitZh: '搭 12H 公車（15 分鐘）或計程車（10 分鐘）', noteTr: 'Harem’den ~19:30–20:30 Gemlik otobüsü', noteZh: '搭乘 19:30–20:30 班次前往 Gemlik' }
+          ]
+        },
+        {
+          id: 'alibeykoy-t5',
+          badgeTr: 'AVRUPA ALTERNATİFİ',
+          badgeZh: '歐洲區替代方案',
+          badgeStyle: 'muted',
+          titleTr: '3) Otel Sirkeci’de → T5 Tramvay + Alibeyköy→Gemlik',
+          titleZh: '3) 住 Sirkeci 飯店 → 搭 T5 輕軌去 Alibeyköy 巴士站',
+          totalCost: '~645 – 845 TL / kişi',
+          totalCostZh: '約 645 – 845 里拉 / 人',
+          breakdownTr: 'T5 Tramvay (~45 TL, 32 dk) + Alibeyköy→Gemlik (~600–800 TL)',
+          breakdownZh: 'T5 輕軌（約 45 里拉，32 分鐘）+ 客運（約 600–800 里拉）',
+          durationTr: '35 dk tramvay + 2,5–3 sa otobüs (köprü trafiği dahil)',
+          durationZh: '輕軌 35 分鐘 + 客運 2.5–3 小時（含過橋車潮）',
+          luggageTr: 'Orta (İlk duraktan boş kalkan T5 ama otobüs yolu daha uzun)',
+          luggageZh: '中等（起站上車有位，但客運車程較久）',
+          prosTr: 'Avrupa Yakası’ndan hiç karşıya geçmeden tek tramvayla cep otogarı önüne varış',
+          prosZh: '不需搭渡輪，一班輕軌直達巴士站門口',
+          consTr: 'Otobüs akşam köprü trafiğine girdiği için Gemlik’e ~1 saat daha geç varır',
+          consZh: '客運需經過晚間跨海大橋車潮，抵達時間多約 1 小時',
+          stops: [
+            { titleTr: 'Eminönü T5 Başlangıç (Otel Yanı)', titleZh: 'Eminönü T5 輕軌起點站（飯店旁）', coord: P.eminonuIskele, mode: 'walk', path: [P.otelSirkeci, P.eminonuIskele], transitTr: 'Otel → Eminönü T5: ~450 m (6 dk yürüyüş)', transitZh: '飯店步行 6 分鐘至起點站', noteTr: 'İlk durak olduğu için valizle binmek kolay', noteZh: '起點站發車，拉行李上車方便' },
+            { titleTr: 'Alibeyköy Cep Otogarı (Son Durak)', titleZh: 'Alibeyköy 巴士站（終點站）', coord: P.alibeykoyOtogar, mode: 'transit', path: T5_TRAM_ROUTE, transitTr: 'Eminönü → Alibeyköy: ~10,1 km · T5 Tramvay (32 dk)', transitZh: '沿金角灣搭 T5 輕軌約 32 分鐘直達', noteTr: '20:30+ Gemlik otobüsü (~2,5–3 sa sürer)', noteZh: '建議選 20:30 後班次（車程約 2.5–3 小時）' }
+          ]
+        }
+      ];
+
+      const PRESETS = {
+        full: { x: 0, y: 0, w: 900, h: 900 },
+        oldcity: { x: 110, y: 400, w: 330, h: 330 },
+        bosphorus: { x: 200, y: 30, w: 660, h: 660 },
+        asia: { x: 350, y: 390, w: 460, h: 460 }
+      };
+
+      let animRaf = null;
+      let camRaf = null;
+      let lastTs = 0;
+
+      // DOM Refs
+      const svg = document.getElementById('mapSvg');
+      const mapStage = document.getElementById('mapStage');
+      const seaBg = document.getElementById('seaBg');
+      const seaGridRect = document.getElementById('seaGridRect');
+      const landLayer = document.getElementById('landLayer');
+      const infraLayer = document.getElementById('infraLayer');
+      const routeGhostLayer = document.getElementById('routeGhostLayer');
+      const routeDoneLayer = document.getElementById('routeDoneLayer');
+      const routeActiveLayer = document.getElementById('routeActiveLayer');
+      const geoLabelsLayer = document.getElementById('geoLabelsLayer');
+      const stopsLayer = document.getElementById('stopsLayer');
+      const activeCalloutLayer = document.getElementById('activeCalloutLayer');
+      const travelerLayer = document.getElementById('travelerLayer');
+
+      const playBtn = document.getElementById('playBtn');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const speedBtn = document.getElementById('speedBtn');
+      const replayBtn = document.getElementById('replayBtn');
+      const stepRange = document.getElementById('stepRange');
+      const stepCounter = document.getElementById('stepCounter');
+      const autoFollowBtn = document.getElementById('autoFollowBtn');
+      const scaleLabel = document.getElementById('scaleLabel');
+      const scaleBar = document.getElementById('scaleBar');
+
+      const overlayBadge = document.getElementById('overlayBadge');
+      const overlayMetrics = document.getElementById('overlayMetrics');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlayTransit = document.getElementById('overlayTransit');
+      const overlaySub = document.getElementById('overlaySub');
+
+      const summaryCard = document.getElementById('summaryCard');
+      const gemlikPanel = document.getElementById('gemlikPanel');
+      const gemlikCards = document.getElementById('gemlikCards');
+      const budgetPanel = document.getElementById('budgetPanel');
+      const budgetTableWrap = document.getElementById('budgetTableWrap');
+      const stepsPanel = document.getElementById('stepsPanel');
+      const stepsList = document.getElementById('stepsList');
+      const kpiGrid = document.getElementById('kpiGrid');
+      const panelTitle = document.getElementById('panelTitle');
+      const panelTag = document.getElementById('panelTag');
+      const dinnerCompareBox = document.getElementById('dinnerCompareBox');
+      const dinnerQuickToggle = document.getElementById('dinnerQuickToggle');
+      const ferryTipBox = document.getElementById('ferryTipBox');
+      const rainPlanBox = document.getElementById('rainPlanBox');
+
+      // =========================================================================
+      // 5. STATIC TEXT LOCALIZATION
+      // =========================================================================
+      function renderStaticTexts() {
+        document.getElementById('hdrTitle').textContent = tx('İstanbul Etkileşimli Gezi & Bütçe Haritası', '伊斯坦堡互動行程與預算地圖', ' · ');
+        document.getElementById('hdrBadge').textContent = tx('1–3 Şubat 2027 · 2 Gece · Final', '2027/2/1–3 · 兩晚 · 最終版', ' / ');
+        document.getElementById('hdrSub').textContent = tx(
+          'TK0125 (10:15 TPE → ~18:30 IST) · Kahvaltılar otelde · Tek ücretli müze: Yerebatan · Müzesiz rahat 2. gün akşamüstü · Valizler akşama kadar otelde (0 TL)',
+          'TK0125（10:15 台北 → 約 18:30 伊斯坦堡）· 飯店含早餐 · 唯一付費景點：地下水宮殿 · 第二天傍晚輕鬆不趕博物館 · 第三天行李免費寄放飯店',
+          ' ｜ '
+        );
+        document.getElementById('hdrSunset').innerHTML = `${tx('Gün Batımı', '夕陽')}: <strong class="text-[var(--foreground)]">~18:20</strong>`;
+        document.getElementById('hdrWeather').innerHTML = `${tx('Hava', '氣溫')}: <strong class="text-[var(--foreground)]">4–10°C</strong>`;
+
+        const tabLabels = {
+          all: tx('Tüm Rota', '完整行程'),
+          day1: tx('1. Gün · Pzt (İniş)', 'Day 1 週一（抵達）'),
+          day2: tx('2. Gün · Salı (Yarımada, Boğaz & Pera)', 'Day 2 週二（老城、海峽、佩拉）'),
+          day3: tx('3. Gün · Çrş (Balat & Anadolu)', 'Day 3 週三（巴拉特＆亞洲區）'),
+          gemlik: tx('Gemlik Dönüş & Otel', '前往 Gemlik 與住宿'),
+          budget: tx('Bütçe (Kalem Kalem)', '預算試算表')
+        };
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.textContent = tabLabels[b.getAttribute('data-tab')];
+        });
+
+        const presetLabels = {
+          full: tx('Tüm İstanbul', '伊斯坦堡全景'),
+          oldcity: tx('Yarımada & Pera', '老城區＆佩拉'),
+          bosphorus: tx('Boğaz & Yalılar', '博斯普魯斯海峽'),
+          asia: tx('Anadolu Yakası', '亞洲區')
+        };
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.textContent = presetLabels[b.getAttribute('data-preset')];
+        });
+
+        document.getElementById('istInfoText').textContent = tx('IST Havalimanı ~42 km (Havaist 65–85 dk)', 'IST 機場約 42 公里（機場巴士 65–85 分鐘）');
+        prevBtn.textContent = tx('◀ Önceki', '◀ 上一站');
+        nextBtn.textContent = tx('Sonraki ▶', '下一站 ▶');
+        replayBtn.textContent = tx('Baştan', '重播');
+
+        document.getElementById('legendBar').innerHTML = `
+          <span class="flex items-center gap-1"><span class="inline-block w-3.5 h-0.5 rounded" style="background: var(--chart-1)"></span> ${tx('Yürüyüş', '步行')}</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-3.5 h-0.5 rounded" style="background: var(--chart-2)"></span> ${tx('Şehir Hatları Vapuru', '國營渡輪')}</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-3.5 h-0.5 rounded" style="background: var(--chart-4)"></span> ${tx('Havaist / Otobüs', '機場巴士 / 客運')}</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-3.5 h-0.5 rounded" style="background: var(--chart-5)"></span> ${tx('Tramvay / Tünel / Marmaray', '輕軌 / 纜車 / 海底捷運')}</span>
+        `;
+
+        document.getElementById('dinnerQuickLabel').textContent = tx('Salı Akşam:', '週二晚餐：');
+        document.querySelector('[data-dinner="ocakbasi"].dinner-btn').textContent = tx('Ocakbaşı', '炭烤景觀');
+        document.querySelector('[data-dinner="meyhane"].dinner-btn').textContent = tx('Meyhane', '經典小酒館');
+
+        document.getElementById('dinnerBoxTitle').textContent = tx('Salı Akşamı Kararı (19:45 · Rezervasyonlu)', '週二晚餐二選一（19:45 · 需訂位）');
+        document.getElementById('dinnerBoxSub').textContent = tx('Haritada değişir', '點擊切換地圖');
+        document.getElementById('dinOptATitle').textContent = tx('A) Ali Ocakbaşı (Karaköy)', 'A) Ali Ocakbaşı（卡拉柯伊）');
+        document.getElementById('dinOptADesc').textContent = tx('Michelin Bib · Haliç manzarası, meze & hafif ızgara · İnerken Galata Kulesi', '米其林必比登 · 金角灣夜景、冷盤與炭烤 · 下坡途經加拉達塔');
+        document.getElementById('dinOptACost').textContent = tx('~1.500–2.000 TL (alkolsüz) / ~2.500–3.500 TL (rakılı)', '約 1,500–2,000（無酒）/ 2,500–3,500 里拉（含酒）');
+        document.getElementById('dinOptBTitle').textContent = tx('B) Nezih Meyhane (Asmalı Cavit / Eleos)', 'B) 經典小酒館（Asmalı Cavit / Eleos）');
+        document.getElementById('dinOptBDesc').textContent = tx('İstanbul meze kültürü (lakerda, topik, tarama) · Pera Palas’a 5 dk', '道地伊斯坦堡冷盤 Meze 文化 · 距佩拉宮步行 5 分鐘');
+        document.getElementById('dinOptBCost').textContent = tx('~2.000–3.200 TL / kişi (rakılı)', '約 2,000–3,200 里拉 / 人（含酒）');
+
+        document.getElementById('ferryTipTitle').textContent = tx('Boğaz Turu: Aktarmasız Kısa Tur (14:40)', '海峽遊船：14:40 直達短程遊船（免轉乘）');
+        document.getElementById('ferryTipBody').innerHTML = txBlock(
+          'Şehir Hatları <strong>Kısa Boğaz Turu</strong> her gün <strong>Eminönü 14:40</strong>’ta kalkar, yalılar ve hisarlar önünden aktarmasız geri döner (~2 sa). Güvertede çay & simit ile keyifli bir tur.',
+          '國營渡輪「短程海峽遊船」每日 <strong>14:40 自 Eminönü 發船</strong>，沿途欣賞水岸別墅與雙堡壘後原船返回（約 2 小時），甲板喝紅茶配芝麻圈最道地。'
+        );
+
+        document.getElementById('rainPlanTitle').textContent = tx('Şubat Yağmur B Planı (İsteğe Bağlı Kapalı Duraklar)', '二月雨天備案（沿線室內景點，有需要再去）');
+        document.getElementById('rainPlanList').innerHTML = `
+          <li>• <strong>${tx('Tarihi Yarımada', '老城區')}:</strong> ${tx('Kapalıçarşı ve Mısır Çarşısı zaten kapalı alan.', '有頂大市集與香料市集本身就是室內。')}</li>
+          <li>• <strong>${tx('Karaköy', '卡拉柯伊')}:</strong> ${tx('SALT Galata (ücretsiz, 19:00’a kadar) veya İstanbul Modern (18:00, yabancı 1.000 TL).', 'SALT Galata（免費，營業至 19:00）或伊斯坦堡現代美術館（18:00 關，外國人 1,000 里拉）。')}</li>
+          <li>• <strong>${tx('Pera', '佩拉')}:</strong> ${tx('Pera Müzesi (Pera Palas’ın yanı, 450 TL, 19:00’a kadar — Kaplumbağa Terbiyecisi).', '佩拉美術館（佩拉宮旁，統一票價 450 里拉，營業至 19:00，必看名畫《馴龜師》）。')}</li>
+        `;
+
+        document.getElementById('gemlikTitle').textContent = tx('Valizlerle Gemlik’e Dönüş & Tek Otel Kararı', '拉行李前往 Gemlik 與單一飯店比較');
+        document.getElementById('gemlikSub').textContent = tx(
+          '2 gecelik gezide iki otel değiştirmek vakit kaybettirir. Tek otel seçimine göre Çarşamba akşamı Gemlik’e geçiş seçenekleri:',
+          '兩晚行程中途換飯店太浪費時間。依照單一飯店位置比較週三傍晚前往 Gemlik 的方式：'
+        );
+        document.getElementById('gemlikRecTitle').textContent = tx('En Kolay Strateji: Valizler Otelde (0 TL) + 4 dk Marmaray + Harem Feribotu', '最輕鬆策略：行李免費寄飯店 + 4 分鐘海底捷運 + 寬敞哈雷姆渡輪');
+        document.getElementById('gemlikRecBody').innerHTML = txBlock(
+          'Çarşamba günü elleriniz boş gezip Salacak kafede gün batımını izleyin. 18:20’de Üsküdar’dan <strong>Marmaray’la 4 dakikada</strong> (kara trafiği sıfır, iş çıkışının ters yönü) Sirkeci’ye geçip valizleri alın; otele 3 dk mesafedeki geniş <strong>Sirkeci–Harem feribotuyla</strong> direkt Harem Otogarı kapısına inin.',
+          '週三白天雙手空空玩巴拉特、卡德柯伊並在 Salacak 暖氣咖啡廳看夕陽。18:20 搭 <strong>4 分鐘海底捷運</strong>（無塞車、下班反向）回飯店拿行李，再走 3 分鐘搭寬敞的 <strong>Sirkeci–Harem 渡輪</strong>直達哈雷姆巴士總站門口。'
+        );
+
+        document.getElementById('budgetTitle').textContent = tx('Kalem Kalem Ayrı Bütçe Hesaplayıcı', '逐項互動預算試算表');
+        document.getElementById('budgetSub').textContent = tx('2026 sonu tahminleriyle · 1 € ≈ 55–56 TL · Kahvaltılar otelde', '2026 年底行情預估 · 1 歐元 ≈ 55–56 里拉 · 飯店含早餐');
+        document.getElementById('budgetBadge').textContent = tx('2 Kişi (TC + Yabancı)', '2 人（土耳其籍 + 台灣籍）');
+
+        document.getElementById('lblHotelArea').textContent = tx('Otel Bölgesi & Seviyesi (2 Gece Tek Otel)', '住宿區域與等級（連住兩晚）');
+        document.querySelector('[data-bhotel="sirkeci"]').textContent = tx('Sirkeci/Karaköy', 'Sirkeci（歐洲區）');
+        document.querySelector('[data-bhotel="kadikoy"]').textContent = tx('Kadıköy', '卡德柯伊（亞洲區）');
+        document.querySelector('[data-btier="eko"]').textContent = tx('Ekonomik Butik', '經濟精品旅店');
+        document.querySelector('[data-btier="orta"]').textContent = tx('Orta-İyi Otel', '中階舒適飯店');
+
+        document.getElementById('lblMeals').textContent = tx('Salı Öğle & Akşam', '週二午餐與晚餐');
+        document.querySelector('[data-blunch="sokak"]').textContent = tx('Öğle: Fasulye/Esnaf', '午餐：燉豆飯/家常菜');
+        document.querySelector('[data-blunch="pandeli"]').textContent = tx('Öğle: Pandeli', '午餐：百年 Pandeli');
+        document.querySelector('[data-bdinner="ocak_alkolsuz"]').textContent = tx('Ocakbaşı (Alkolsüz)', '炭烤景觀（無酒）');
+        document.querySelector('[data-bdinner="rakili"]').textContent = tx('Meyhane/Ocak. Rakılı', '小酒館/炭烤（含酒）');
+
+        document.getElementById('lblGemlikRoute').textContent = tx('Gemlik Dönüş Rotası', '前往 Gemlik 交通方案');
+        document.querySelector('[data-bgemlik="sirkeci-emanet"]').textContent = tx('Sirkeci + Harem', 'Sirkeci + 哈雷姆');
+        document.querySelector('[data-bgemlik="kadikoy-harem"]').textContent = tx('Kadıköy Otel', '住卡德柯伊');
+        document.querySelector('[data-bgemlik="alibeykoy-t5"]').textContent = tx('T5–Alibeyköy', 'T5 輕軌線');
+
+        document.getElementById('stepsPanelTitle').textContent = tx('Duraklar, Mesafe & Ulaşım Rehberi', '各站景點、距離與交通指南');
+        document.getElementById('stepsPanelSub').textContent = tx('Tıkla & haritada gör', '點擊查看地圖位置');
+      }
+
+      // =========================================================================
+      // 6. HELPERS
+      // =========================================================================
+      function isLightTheme() {
+        const bg = getComputedStyle(document.body).backgroundColor;
+        const m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (m) {
+          const lum = 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]);
+          return lum > 128;
+        }
+        return true;
+      }
+
+      function getModeColor(mode) {
+        switch (mode) {
+          case 'walk': return 'var(--chart-1)';
+          case 'ferry': return 'var(--chart-2)';
+          case 'bus': return 'var(--chart-4)';
+          case 'transit': return 'var(--chart-5)';
+          default: return 'var(--primary)';
+        }
+      }
+
+      function getModeIcon(mode) {
+        switch (mode) {
+          case 'walk': return '🚶';
+          case 'ferry': return '⛴️';
+          case 'bus': return '🚌';
+          case 'transit': return '🚊';
+          default: return '📍';
+        }
+      }
+
+      function getModeName(mode) {
+        switch (mode) {
+          case 'walk': return tx('Yürüyüş', '步行');
+          case 'ferry': return tx('Şehir Hatları Vapuru', '國營渡輪');
+          case 'bus': return tx('Havaist / Otobüs', '機場巴士 / 客運');
+          case 'transit': return tx('Tramvay / Tünel / Marmaray', '輕軌 / 纜車 / 捷運');
+          default: return tx('Durak', '停靠點');
+        }
+      }
+
+      function getActiveStops() {
+        if (state.tab === 'gemlik') {
+          const opt = GEMLIK_OPTIONS.find(o => o.id === state.gemlikId) || GEMLIK_OPTIONS[0];
+          return opt.stops.map((s, idx) => ({
+            id: opt.id + '-' + idx,
+            day: 'gemlik',
+            time: idx === opt.stops.length - 1 ? '~19:30–20:30' : '~18:20–18:45',
+            titleTr: s.titleTr,
+            titleZh: s.titleZh,
+            shortTr: s.titleTr.split(' (')[0],
+            shortZh: s.titleZh.split('（')[0],
+            coord: s.coord,
+            mode: s.mode,
+            path: s.path,
+            durTr: idx === 0 ? 'Valiz / Geçiş' : opt.durationTr,
+            durZh: idx === 0 ? '準備出發' : opt.durationZh,
+            transitTr: s.transitTr,
+            transitZh: s.transitZh,
+            costTr: opt.totalCost,
+            costZh: opt.totalCostZh,
+            noteTr: s.noteTr,
+            noteZh: s.noteZh
+          }));
+        }
+        if (state.tab === 'budget') {
+          return buildItinerary(state.dinner).all;
+        }
+        return buildItinerary(state.dinner)[state.tab];
+      }
+
+      function interpolateAlongPath(coords, t) {
+        if (!coords || coords.length === 0) return proj(41.015, 28.975);
+        if (coords.length === 1) return proj(coords[0][0], coords[0][1]);
+        const pts = coords.map(c => proj(c[0], c[1]));
+        const segLens = [];
+        let total = 0;
+        for (let i = 1; i < pts.length; i++) {
+          const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+          segLens.push(d);
+          total += d;
+        }
+        if (total < 0.001) return pts[pts.length - 1];
+        const target = Math.max(0, Math.min(1, t)) * total;
+        let acc = 0;
+        for (let i = 0; i < segLens.length; i++) {
+          if (acc + segLens[i] >= target) {
+            const localT = segLens[i] > 0 ? (target - acc) / segLens[i] : 0;
+            return [
+              pts[i][0] + (pts[i + 1][0] - pts[i][0]) * localT,
+              pts[i][1] + (pts[i + 1][1] - pts[i][1]) * localT
+            ];
+          }
+          acc += segLens[i];
+        }
+        return pts[pts.length - 1];
+      }
+
+      function partialPathPoints(coords, t) {
+        if (!coords || coords.length === 0) return '';
+        if (coords.length === 1 || t <= 0) return proj(coords[0][0], coords[0][1]).join(',');
+        if (t >= 1) return ptsStr(coords);
+        const pts = coords.map(c => proj(c[0], c[1]));
+        const segLens = [];
+        let total = 0;
+        for (let i = 1; i < pts.length; i++) {
+          const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+          segLens.push(d);
+          total += d;
+        }
+        const target = t * total;
+        const out = [pts[0]];
+        let acc = 0;
+        for (let i = 0; i < segLens.length; i++) {
+          if (acc + segLens[i] <= target) {
+            out.push(pts[i + 1]);
+            acc += segLens[i];
+          } else {
+            const localT = segLens[i] > 0 ? (target - acc) / segLens[i] : 0;
+            out.push([
+              pts[i][0] + (pts[i + 1][0] - pts[i][0]) * localT,
+              pts[i][1] + (pts[i + 1][1] - pts[i][1]) * localT
+            ]);
+            break;
+          }
+        }
+        return out.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+      }
+
+      // =========================================================================
+      // 7. BASE MAP & THEME RENDERING
+      // =========================================================================
+      function renderBaseMap() {
+        const light = isLightTheme();
+        const waterFill = light ? '#dbeafe' : '#0b192c';
+        const landFill = light ? '#f4f1ea' : '#1b2433';
+        const landStroke = light ? '#94a3b8' : '#334155';
+        const parkFill = light ? '#dcfce7' : '#142b24';
+        const bridgeColor = light ? '#64748b' : '#94a3b8';
+
+        seaBg.setAttribute('fill', waterFill);
+        seaGridRect.style.color = light ? '#1d4ed8' : '#60a5fa';
+
+        landLayer.innerHTML = [
+          `<polygon points="${ptsStr(POLY_OLD_CITY)}" fill="${landFill}" stroke="${landStroke}" stroke-width="1.6" stroke-linejoin="round" />`,
+          `<polygon points="${ptsStr(POLY_EUROPE)}" fill="${landFill}" stroke="${landStroke}" stroke-width="1.6" stroke-linejoin="round" />`,
+          `<polygon points="${ptsStr(POLY_ASIA)}" fill="${landFill}" stroke="${landStroke}" stroke-width="1.6" stroke-linejoin="round" />`,
+          `<circle cx="${proj(41.013, 28.981)[0]}" cy="${proj(41.013, 28.981)[1]}" r="12" fill="${parkFill}" opacity="0.7" />`,
+          `<circle cx="${proj(41.036, 29.033)[0]}" cy="${proj(41.036, 29.033)[1]}" r="10" fill="${parkFill}" opacity="0.7" />`
+        ].join('');
+
+        const kiz = proj(41.0211, 29.0041);
+        const anadoluHisari = proj(41.0820, 29.0665);
+        const madam = proj(P.madamDespina[0], P.madamDespina[1]);
+
+        let infraHtml = BRIDGES.map(b => {
+          const p1 = proj(b.pts[0][0], b.pts[0][1]);
+          const p2 = proj(b.pts[1][0], b.pts[1][1]);
+          return `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${bridgeColor}" stroke-width="2.2" stroke-dasharray="3,2" opacity="0.85" />`;
+        }).join('');
+
+        infraHtml += `
+          <g transform="translate(${kiz[0]}, ${kiz[1]})">
+            <circle r="4.5" fill="var(--warning)" stroke="var(--card)" stroke-width="1.5" />
+          </g>
+          <g transform="translate(${anadoluHisari[0]}, ${anadoluHisari[1]})">
+            <rect x="-3.5" y="-3.5" width="7" height="7" rx="1.5" fill="var(--chart-3)" stroke="var(--card)" stroke-width="1.2" />
+          </g>
+        `;
+
+        if (state.dinner === 'meyhane' && (state.tab === 'all' || state.tab === 'day2' || state.tab === 'budget')) {
+          const pera = proj(P.meyhanePera[0], P.meyhanePera[1]);
+          infraHtml += `
+            <line x1="${pera[0]}" y1="${pera[1]}" x2="${madam[0]}" y2="${madam[1]}" stroke="var(--chart-5)" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.75" />
+            <circle cx="${madam[0]}" cy="${madam[1]}" r="5" fill="var(--chart-5)" stroke="var(--card)" stroke-width="1.5" />
+          `;
+        }
+
+        if (state.tab === 'gemlik') {
+          infraHtml += `<polyline points="${ptsStr(T5_TRAM_ROUTE)}" fill="none" stroke="var(--chart-5)" stroke-width="1.6" stroke-dasharray="5,4" opacity="0.45" />`;
+        }
+
+        infraLayer.innerHTML = infraHtml;
+      }
+
+      // =========================================================================
+      // 8. CAMERA & SCALE BAR
+      // =========================================================================
+      function getSvgScaleRatio() {
+        const rect = svg.getBoundingClientRect();
+        const pxW = rect.width > 50 ? rect.width : 600;
+        return state.vb.w / pxW;
+      }
+
+      function updateScaleBar() {
+        const rect = svg.getBoundingClientRect();
+        const pxW = rect.width > 50 ? rect.width : 600;
+        const metersPerPx = (state.vb.w * METERS_PER_UNIT) / pxW;
+        const candidates = [200, 300, 500, 1000, 2000, 3000, 5000];
+        let chosen = 1000;
+        for (const c of candidates) {
+          const w = c / metersPerPx;
+          if (w >= 48 && w <= 115) {
+            chosen = c;
+            break;
+          }
+        }
+        const barPx = Math.max(40, Math.min(120, Math.round(chosen / metersPerPx)));
+        scaleBar.style.width = barPx + 'px';
+        scaleLabel.textContent = chosen >= 1000 ? (chosen / 1000) + ' km' : chosen + ' m';
+      }
+
+      function applyViewBox() {
+        const v = state.vb;
+        svg.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
+        updateScaleBar();
+        renderGeoLabels();
+        renderStopsAndCallouts();
+        renderTraveler();
+      }
+
+      function focusCameraOnStop(stop) {
+        if (!state.autoFollow || !stop) return;
+        const pts = (stop.path && stop.path.length > 1) ? stop.path : [stop.coord];
+        let minX = 900, maxX = 0, minY = 900, maxY = 0;
+        pts.forEach(c => {
+          const p = proj(c[0], c[1]);
+          if (p[0] < minX) minX = p[0];
+          if (p[0] > maxX) maxX = p[0];
+          if (p[1] < minY) minY = p[1];
+          if (p[1] > maxY) maxY = p[1];
+        });
+        const span = Math.max(maxX - minX, maxY - minY);
+        const pad = stop.mode === 'ferry' ? 140 : 120;
+        let w = Math.max(250, Math.min(900, span + pad * 2));
+        let cx = (minX + maxX) / 2;
+        let cy = (minY + maxY) / 2;
+        let x = Math.max(0, Math.min(900 - w, cx - w / 2));
+        let y = Math.max(0, Math.min(900 - w, cy - w / 2));
+        animateCameraTo({ x, y, w, h: w });
+      }
+
+      function animateCameraTo(target) {
+        state.targetVb = { ...target };
+        if (camRaf) cancelAnimationFrame(camRaf);
+        function step() {
+          const ease = 0.16;
+          const dx = state.targetVb.x - state.vb.x;
+          const dy = state.targetVb.y - state.vb.y;
+          const dw = state.targetVb.w - state.vb.w;
+          if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(dw) < 0.5) {
+            state.vb = { ...state.targetVb };
+            applyViewBox();
+            camRaf = null;
+            return;
+          }
+          state.vb.x += dx * ease;
+          state.vb.y += dy * ease;
+          state.vb.w += dw * ease;
+          state.vb.h = state.vb.w;
+          applyViewBox();
+          camRaf = requestAnimationFrame(step);
+        }
+        camRaf = requestAnimationFrame(step);
+      }
+
+      // =========================================================================
+      // 9. LABELS & ROUTE RENDERING
+      // =========================================================================
+      function renderGeoLabels() {
+        const s = getSvgScaleRatio();
+        const fontAttr = Math.max(11, Math.round(11.5 * s));
+        const light = isLightTheme();
+        const waterText = light ? '#1e40af' : '#93c5fd';
+        const landText = light ? '#475569' : '#94a3b8';
+
+        const zoomedIn = state.vb.w < 540;
+        let html = '';
+        GEO_LABELS.forEach(l => {
+          if (!l.always && !zoomedIn) return;
+          const p = proj(l.lat, l.lon);
+          const color = l.type === 'water' ? waterText : landText;
+          const weight = l.type === 'water' ? '700' : '600';
+          const opacity = l.type === 'water' ? '0.55' : '0.78';
+          const lbl = state.lang === 'zh' ? l.zh : (state.lang === 'tr' ? l.tr : `${l.tr} ${l.zh}`);
+          html += `<text x="${p[0]}" y="${p[1]}" text-anchor="middle" font-size="${fontAttr}" font-weight="${weight}" fill="${color}" opacity="${opacity}" pointer-events="none">${lbl}</text>`;
+        });
+
+        const kiz = proj(41.0211, 29.0041);
+        html += `<text x="${kiz[0]}" y="${kiz[1] + fontAttr * 1.15}" text-anchor="middle" font-size="${fontAttr}" font-weight="600" fill="${waterText}" opacity="0.9" pointer-events="none">${tx('Kız Kulesi', '少女塔', ' ')}</text>`;
+
+        if (state.dinner === 'meyhane' && (state.tab === 'all' || state.tab === 'day2' || state.tab === 'budget')) {
+          const m = proj(P.madamDespina[0], P.madamDespina[1]);
+          html += `<text x="${m[0]}" y="${m[1] - fontAttr * 0.7}" text-anchor="middle" font-size="${fontAttr}" font-weight="600" fill="var(--chart-5)" pointer-events="none">Madam Despina</text>`;
+        }
+
+        geoLabelsLayer.innerHTML = html;
+      }
+
+      function renderRoutes() {
+        const stops = getActiveStops();
+        let ghostHtml = '';
+        stops.forEach(st => {
+          if (st.path && st.path.length > 1) {
+            ghostHtml += `<polyline points="${ptsStr(st.path)}" fill="none" stroke="${getModeColor(st.mode)}" stroke-width="${Math.max(2, state.vb.w / 320)}" stroke-dasharray="${st.mode === 'walk' ? '4,3' : '7,4'}" opacity="0.28" stroke-linecap="round" stroke-linejoin="round" />`;
+          }
+        });
+        routeGhostLayer.innerHTML = ghostHtml;
+
+        let doneHtml = '';
+        for (let i = 0; i < state.stepIdx && i < stops.length; i++) {
+          const st = stops[i];
+          if (st.path && st.path.length > 1) {
+            doneHtml += `<polyline points="${ptsStr(st.path)}" fill="none" stroke="${getModeColor(st.mode)}" stroke-width="${Math.max(2.6, state.vb.w / 240)}" opacity="0.82" stroke-linecap="round" stroke-linejoin="round" />`;
+          }
+        }
+        routeDoneLayer.innerHTML = doneHtml;
+
+        const cur = stops[state.stepIdx];
+        if (cur && cur.path && cur.path.length > 1) {
+          const pStr = partialPathPoints(cur.path, state.legProgress);
+          routeActiveLayer.innerHTML = `<polyline points="${pStr}" fill="none" stroke="${getModeColor(cur.mode)}" stroke-width="${Math.max(3.6, state.vb.w / 180)}" filter="url(#glowSoft)" stroke-linecap="round" stroke-linejoin="round" />`;
+        } else {
+          routeActiveLayer.innerHTML = '';
+        }
+      }
+
+      function renderStopsAndCallouts() {
+        const stops = getActiveStops();
+        const s = getSvgScaleRatio();
+        const pinScale = Math.max(0.35, Math.min(1.45, s));
+
+        let pinsHtml = '';
+        stops.forEach((st, idx) => {
+          const p = proj(st.coord[0], st.coord[1]);
+          const isActive = idx === state.stepIdx;
+          const isVisited = idx < state.stepIdx;
+          const color = getModeColor(st.mode);
+
+          pinsHtml += `
+            <g class="stop-pin cursor-pointer" data-idx="${idx}" transform="translate(${p[0]}, ${p[1]}) scale(${pinScale})">
+              ${isActive ? `<circle r="15" fill="${color}" class="pulse-ring" />` : ''}
+              <circle r="${isActive ? 13 : 10.5}" fill="${isActive ? color : (isVisited ? 'var(--card)' : 'var(--background)')}" stroke="${color}" stroke-width="${isActive ? 2.5 : 2}" />
+              <text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="${isActive ? '#ffffff' : 'var(--foreground)'}">${idx + 1}</text>
+            </g>
+          `;
+        });
+        stopsLayer.innerHTML = pinsHtml;
+
+        stopsLayer.querySelectorAll('.stop-pin').forEach(el => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            jumpToStep(Number(el.getAttribute('data-idx')));
+          });
+          el.addEventListener('mouseenter', () => {
+            state.hoverStopIdx = Number(el.getAttribute('data-idx'));
+            renderActiveCallout();
+          });
+          el.addEventListener('mouseleave', () => {
+            state.hoverStopIdx = null;
+            renderActiveCallout();
+          });
+        });
+
+        renderActiveCallout();
+      }
+
+      function renderActiveCallout() {
+        const stops = getActiveStops();
+        const idxToShow = state.hoverStopIdx !== null ? state.hoverStopIdx : state.stepIdx;
+        const st = stops[idxToShow];
+        if (!st) {
+          activeCalloutLayer.innerHTML = '';
+          return;
+        }
+        const s = getSvgScaleRatio();
+        const scale = Math.max(0.38, Math.min(1.4, s));
+        const p = proj(st.coord[0], st.coord[1]);
+        const shortText = state.lang === 'zh' ? st.shortZh : (state.lang === 'tr' ? st.shortTr : `${st.shortTr} · ${st.shortZh}`);
+        const label = `${idxToShow + 1}. ${shortText}`;
+        const boxW = Math.max(100, label.length * (state.lang === 'tr' ? 7.5 : 9.2) + 20);
+        const flipX = p[0] > state.vb.x + state.vb.w * 0.60;
+        const offsetX = flipX ? -(boxW + 16) : 16;
+
+        activeCalloutLayer.innerHTML = `
+          <g transform="translate(${p[0]}, ${p[1]}) scale(${scale})" pointer-events="none">
+            <rect x="${offsetX}" y="-14" width="${boxW}" height="24" rx="6" fill="var(--card)" stroke="${getModeColor(st.mode)}" stroke-width="1.5" />
+            <text x="${offsetX + boxW / 2}" y="2" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">${label}</text>
+          </g>
+        `;
+      }
+
+      function renderTraveler() {
+        const stops = getActiveStops();
+        const cur = stops[state.stepIdx];
+        if (!cur) {
+          travelerLayer.innerHTML = '';
+          return;
+        }
+        const pos = (cur.path && cur.path.length > 1)
+          ? interpolateAlongPath(cur.path, state.legProgress)
+          : proj(cur.coord[0], cur.coord[1]);
+        const s = getSvgScaleRatio();
+        const scale = Math.max(0.42, Math.min(1.5, s));
+
+        travelerLayer.innerHTML = `
+          <g transform="translate(${pos[0].toFixed(2)}, ${pos[1].toFixed(2)}) scale(${scale})">
+            <circle r="14" fill="var(--card)" stroke="${getModeColor(cur.mode)}" stroke-width="2.5" />
+            <text y="5" text-anchor="middle" font-size="14">${getModeIcon(cur.mode)}</text>
+          </g>
+        `;
+      }
+
+      // =========================================================================
+      // 10. BUDGET CALCULATOR
+      // =========================================================================
+      function fmtRange(min, max) {
+        const f = n => Math.round(n).toLocaleString('tr-TR');
+        const unit = state.lang === 'zh' ? ' 里拉' : ' TL';
+        return min === max ? `${f(min)}${unit}` : `${f(min)} – ${f(max)}${unit}`;
+      }
+
+      function renderBudgetPanel() {
+        const b = state.budget;
+
+        let hotelTotalMin = 6000, hotelTotalMax = 7500;
+        if (b.hotelArea === 'sirkeci' && b.hotelTier === 'eko') { hotelTotalMin = 6000; hotelTotalMax = 7500; }
+        if (b.hotelArea === 'sirkeci' && b.hotelTier === 'orta') { hotelTotalMin = 8500; hotelTotalMax = 11000; }
+        if (b.hotelArea === 'kadikoy' && b.hotelTier === 'eko') { hotelTotalMin = 5500; hotelTotalMax = 7000; }
+        if (b.hotelArea === 'kadikoy' && b.hotelTier === 'orta') { hotelTotalMin = 7500; hotelTotalMax = 9800; }
+        const hotelPerMin = hotelTotalMin / 2;
+        const hotelPerMax = hotelTotalMax / 2;
+
+        const havaistPerMin = 400, havaistPerMax = 470;
+        const cityPerMin = 450, cityPerMax = 750;
+
+        const baseFoodMin = 1300, baseFoodMax = 1950;
+        const lunchMin = b.lunch === 'pandeli' ? 1000 : 300;
+        const lunchMax = b.lunch === 'pandeli' ? 1600 : 500;
+        const dinnerMin = b.dinnerOpt === 'rakili' ? 2000 : 1500;
+        const dinnerMax = b.dinnerOpt === 'rakili' ? 3500 : 2000;
+        const foodPerMin = baseFoodMin + lunchMin + dinnerMin;
+        const foodPerMax = baseFoodMax + lunchMax + dinnerMax;
+
+        const musTcMin = 0, musTcMax = 450;
+        const musForMin = 1500, musForMax = 2100;
+
+        let gemPerMin = 650, gemPerMax = 850;
+        if (b.gemlik === 'kadikoy-harem') { gemPerMin = 595; gemPerMax = 790; }
+        if (b.gemlik === 'alibeykoy-t5') { gemPerMin = 645; gemPerMax = 845; }
+
+        const tcMin = hotelPerMin + havaistPerMin + cityPerMin + foodPerMin + musTcMin + gemPerMin;
+        const tcMax = hotelPerMax + havaistPerMax + cityPerMax + foodPerMax + musTcMax + gemPerMax;
+        const forMin = hotelPerMin + havaistPerMin + cityPerMin + foodPerMin + musForMin + gemPerMin;
+        const forMax = hotelPerMax + havaistPerMax + cityPerMax + foodPerMax + musForMax + gemPerMax;
+        const totMin = tcMin + forMin;
+        const totMax = tcMax + forMax;
+
+        const rows = [
+          { name: tx('Otel (2 Gece Tek Otel · Kahvaltı Dahil)', '飯店（連住兩晚 · 含早餐）'), tc: fmtRange(hotelPerMin, hotelPerMax), fr: fmtRange(hotelPerMin, hotelPerMax), tot: fmtRange(hotelTotalMin, hotelTotalMax) },
+          { name: tx('Havaist (IST → Şehir, Tek Yön)', 'Havaist 機場巴士（單程）'), tc: fmtRange(havaistPerMin, havaistPerMax), fr: fmtRange(havaistPerMin, havaistPerMax), tot: fmtRange(havaistPerMin * 2, havaistPerMax * 2) },
+          { name: tx('Şehir İçi Ulaşım (Vapur + Tramvay + Tünel)', '市區交通（渡輪、輕軌、纜車）'), tc: fmtRange(cityPerMin, cityPerMax), fr: fmtRange(cityPerMin, cityPerMax), tot: fmtRange(cityPerMin * 2, cityPerMax * 2) },
+          { name: tx('Yemek & İçecek (Otel kahvaltıları 0 TL)', '餐飲與咖啡（含飯店早餐）'), tc: fmtRange(foodPerMin, foodPerMax), fr: fmtRange(foodPerMin, foodPerMax), tot: fmtRange(foodPerMin * 2, foodPerMax * 2) },
+          { name: tx('Müze (Sadece Yerebatan Sarnıcı)', '門票（僅地下水宮殿）'), tc: fmtRange(musTcMin, musTcMax), fr: fmtRange(musForMin, musForMax), tot: fmtRange(musTcMin + musForMin, musTcMax + musForMax) },
+          { name: tx('Gemlik Dönüş (Otel emaneti 0 TL)', '前往 Gemlik 交通（免費寄放）'), tc: fmtRange(gemPerMin, gemPerMax), fr: fmtRange(gemPerMin, gemPerMax), tot: fmtRange(gemPerMin * 2, gemPerMax * 2) }
+        ];
+
+        budgetTableWrap.innerHTML = `
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="p-2.5 font-semibold">${tx('Kalem', '項目')}</th>
+                <th class="p-2.5 font-semibold">${tx('Sen (TC)', '土耳其籍')}</th>
+                <th class="p-2.5 font-semibold">${tx('Arkadaşın', '台灣籍')}</th>
+                <th class="p-2.5 font-semibold">${tx('2 Kişi Toplam', '兩人總計')}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              ${rows.map(r => `
+                <tr>
+                  <td class="p-2.5 font-medium">${r.name}</td>
+                  <td class="p-2.5 font-mono whitespace-nowrap">${r.tc}</td>
+                  <td class="p-2.5 font-mono whitespace-nowrap">${r.fr}</td>
+                  <td class="p-2.5 font-mono font-semibold whitespace-nowrap">${r.tot}</td>
+                </tr>
+              `).join('')}
+              <tr class="bg-[var(--accent)] font-bold">
+                <td class="p-2.5">${tx('GENEL TOPLAM', '總預算')}</td>
+                <td class="p-2.5 font-mono whitespace-nowrap">${fmtRange(tcMin, tcMax)}</td>
+                <td class="p-2.5 font-mono whitespace-nowrap">${fmtRange(forMin, forMax)}</td>
+                <td class="p-2.5 font-mono whitespace-nowrap">${fmtRange(totMin, totMax)}<div class="text-xs font-normal text-[var(--muted-foreground)]">~${Math.round(totMin / 55.5)}–${Math.round(totMax / 55.5)} €</div></td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+
+        document.getElementById('foodDetailTitle').textContent = tx('Yemek & İçecek Ayrıntısı (Kişi Başı · Tatlısız / İstanbul’a Özgü)', '餐飲明細（每人 · 不主打甜點 / 伊斯坦堡特色）');
+        const lunchStr = b.lunch === 'pandeli'
+          ? tx('Pandeli (~1.000–1.600 TL)', '百年 Pandeli（約 1,000–1,600 里拉）')
+          : tx('Süleymaniye Kuru Fasulye / Esnaf (~300–500 TL)', '蘇萊曼尼耶燉白豆飯 / 家常菜（約 300–500 里拉）');
+        const dinnerStr = b.dinnerOpt === 'rakili'
+          ? tx('Ali Ocakbaşı / Klasik Meyhane rakılı (~2.000–3.500 TL)', 'Ali Ocakbaşı / 經典小酒館含酒（約 2,000–3,500 里拉）')
+          : tx('Ali Ocakbaşı alkolsüz (~1.500–2.000 TL)', 'Ali Ocakbaşı 無酒（約 1,500–2,000 里拉）');
+
+        document.getElementById('foodDetailList').innerHTML = `
+          <li>• <strong class="text-[var(--foreground)]">${tx('Otel kahvaltıları (Salı + Çarşamba)', '飯店早餐（週二 + 週三）')}:</strong> ${tx('0 TL (oda fiyatına dahil)', '0 里拉（含於房費）')}</li>
+          <li>• <strong class="text-[var(--foreground)]">${tx('Pzt akşam', '週一晚餐')}:</strong> ${tx('Hocapaşa çorba/hafif veya Karaköy balık dürüm (~250–400 TL)', 'Hocapaşa 熱湯輕食或卡拉柯伊烤魚捲（約 250–400 里拉）')}</li>
+          <li>• <strong class="text-[var(--foreground)]">${tx('Salı öğle & molalar', '週二午餐與茶點')}:</strong> ${tx('Vefa bozası paylaşım (~70 TL) + Pera Palas sadece çay/kahve (~350–500 TL) + Öğle: ', 'Vefa 博札合喝（約 70）+ 佩拉宮茶飲（約 350–500）+ 午餐：')}${lunchStr}</li>
+          <li>• <strong class="text-[var(--foreground)]">${tx('Salı akşam', '週二晚餐')}:</strong> ${dinnerStr}</li>
+          <li>• <strong class="text-[var(--foreground)]">${tx('Çarşamba lezzetleri', '週三在地美食')}:</strong> ${tx('Balat Turşucusu (~100 TL) + Kadıköy/Moda (~400 TL) + Salacak camlı kafe (~150 TL)', '巴拉特醃漬店（約 100）+ 卡德柯伊/莫達（約 400）+ Salacak 景觀咖啡廳（約 150 里拉）')}</li>
+        `;
+
+        document.querySelectorAll('[data-bhotel]').forEach(btn => {
+          const on = btn.getAttribute('data-bhotel') === b.hotelArea;
+          btn.style.background = on ? 'var(--primary)' : 'var(--card)';
+          btn.style.color = on ? 'var(--primary-foreground)' : 'var(--foreground)';
+          btn.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+        });
+        document.querySelectorAll('[data-btier]').forEach(btn => {
+          const on = btn.getAttribute('data-btier') === b.hotelTier;
+          btn.style.background = on ? 'var(--primary)' : 'var(--card)';
+          btn.style.color = on ? 'var(--primary-foreground)' : 'var(--foreground)';
+          btn.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+        });
+        document.querySelectorAll('[data-blunch]').forEach(btn => {
+          const on = btn.getAttribute('data-blunch') === b.lunch;
+          btn.style.background = on ? 'var(--primary)' : 'var(--card)';
+          btn.style.color = on ? 'var(--primary-foreground)' : 'var(--foreground)';
+          btn.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+        });
+        document.querySelectorAll('[data-bdinner]').forEach(btn => {
+          const on = btn.getAttribute('data-bdinner') === b.dinnerOpt;
+          btn.style.background = on ? 'var(--primary)' : 'var(--card)';
+          btn.style.color = on ? 'var(--primary-foreground)' : 'var(--foreground)';
+          btn.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+        });
+        document.querySelectorAll('[data-bgemlik]').forEach(btn => {
+          const on = btn.getAttribute('data-bgemlik') === b.gemlik;
+          btn.style.background = on ? 'var(--primary)' : 'var(--card)';
+          btn.style.color = on ? 'var(--primary-foreground)' : 'var(--foreground)';
+          btn.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+        });
+      }
+
+      // =========================================================================
+      // 11. UI PANELS & CONTROLS SYNC
+      // =========================================================================
+      function updateOverlayCard() {
+        const stops = getActiveStops();
+        const st = stops[state.stepIdx];
+        if (!st) return;
+        const m = st.path && st.path.length > 1 ? polyDistMeters(st.path) : 0;
+        const badgeColor = getModeColor(st.mode);
+
+        overlayBadge.textContent = `${getModeIcon(st.mode)} ${getModeName(st.mode)}`;
+        overlayBadge.style.background = badgeColor;
+        overlayBadge.style.color = '#ffffff';
+        overlayMetrics.textContent = `${m > 0 ? fmtDist(m) + ' · ' : ''}${tx(st.durTr, st.durZh)}`;
+        overlayTitle.innerHTML = `${state.stepIdx + 1}. ${txBlock(st.titleTr, st.titleZh)}`;
+        overlayTransit.innerHTML = txBlock(st.transitTr, st.transitZh);
+        overlaySub.textContent = `${st.time} · ${tx(st.costTr, st.costZh)}`;
+      }
+
+      function updateRightPanel() {
+        const stops = getActiveStops();
+        const isGemlik = state.tab === 'gemlik';
+        const isBudget = state.tab === 'budget';
+
+        summaryCard.classList.toggle('hidden', isGemlik || isBudget);
+        gemlikPanel.classList.toggle('hidden', !isGemlik);
+        budgetPanel.classList.toggle('hidden', !isBudget);
+        stepsPanel.classList.toggle('hidden', isBudget);
+
+        dinnerCompareBox.classList.toggle('hidden', !(state.tab === 'all' || state.tab === 'day2'));
+        ferryTipBox.classList.toggle('hidden', !(state.tab === 'all' || state.tab === 'day2'));
+        rainPlanBox.classList.toggle('hidden', isGemlik || isBudget);
+        dinnerQuickToggle.classList.toggle('hidden', isGemlik || isBudget);
+
+        if (isBudget) {
+          renderBudgetPanel();
+        } else if (isGemlik) {
+          renderGemlikCards();
+        } else {
+          const titles = {
+            all: [tx('Tüm Rota Özeti (1–3 Şubat)', '完整三日行程總覽（2/1–3）'), tx('3 Gün · 18 Durak', '3 天 · 18 站')],
+            day1: [tx('1. Gün · 1 Şubat Pazartesi', 'Day 1 · 2/1 週一'), tx('İniş & İlk Akşam', '抵達與首晚')],
+            day2: [tx('2. Gün · 2 Şubat Salı', 'Day 2 · 2/2 週二'), tx('Yarımada, Boğaz & Pera', '老城、海峽、佩拉')],
+            day3: [tx('3. Gün · 3 Şubat Çarşamba', 'Day 3 · 2/3 週三'), tx('Balat & Anadolu Yakası', '巴拉特＆亞洲區')]
+          };
+          panelTitle.textContent = titles[state.tab][0];
+          panelTag.textContent = titles[state.tab][1];
+
+          let walkM = 0, ferryM = 0;
+          stops.forEach(s => {
+            if (s.path && s.path.length > 1) {
+              const d = polyDistMeters(s.path);
+              if (s.mode === 'walk') walkM += d;
+              if (s.mode === 'ferry') ferryM += d;
+            }
+          });
+          kpiGrid.innerHTML = `
+            <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">${tx('Yürüyüş', '步行總計')}</div>
+              <div class="font-bold text-sm mt-0.5">${fmtDist(walkM)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">${tx('Vapur', '渡輪航程')}</div>
+              <div class="font-bold text-sm mt-0.5">${fmtDist(ferryM)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">${tx('Ücretli Müze', '付費景點')}</div>
+              <div class="font-bold text-sm mt-0.5">${tx('Sadece 1', '僅 1 處')}</div>
+            </div>
+          `;
+        }
+
+        if (!isBudget) {
+          let html = '';
+          stops.forEach((st, idx) => {
+            const active = idx === state.stepIdx;
+            const m = st.path && st.path.length > 1 ? polyDistMeters(st.path) : 0;
+            const dayTag = st.day === 'day1' ? tx('Pzt', 'D1') : (st.day === 'day2' ? tx('Salı', 'D2') : tx('Çrş', 'D3'));
+            const dayBadge = state.tab === 'all'
+              ? `<span class="text-xs px-1.5 py-0.5 rounded bg-[var(--accent)] text-[var(--muted-foreground)]">${dayTag}</span>`
+              : '';
+            const isFree = st.costTr.startsWith('0 TL');
+            html += `
+              <button data-idx="${idx}" class="step-item w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${active ? 'bg-[var(--accent)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:bg-[var(--accent)]/60'}">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2 min-w-0">
+                    <span class="shrink-0 w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center mt-0.5" style="background: ${getModeColor(st.mode)}; color: #ffffff;">${idx + 1}</span>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-bold leading-snug">${txBlock(st.titleTr, st.titleZh)}</span>
+                        ${dayBadge}
+                      </div>
+                      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">
+                        ${getModeIcon(st.mode)} ${st.time}${m > 0 ? ' · ' + fmtDist(m) : ''} · ${tx(st.durTr, st.durZh)}
+                      </div>
+                      <div class="text-xs text-[var(--foreground)] mt-0.5 font-medium">${txBlock(st.transitTr, st.transitZh)}</div>
+                    </div>
+                  </div>
+                  <span class="shrink-0 text-xs font-mono font-semibold text-[var(--foreground)]">${isFree ? tx('0 TL', '免費') : ''}</span>
+                </div>
+                ${active ? `
+                  <div class="mt-2 pt-2 border-t border-[var(--border)] text-xs space-y-1.5">
+                    <div class="font-semibold">${tx('Maliyet', '費用')}: <span class="font-normal text-[var(--muted-foreground)]">${tx(st.costTr, st.costZh)}</span></div>
+                    <p class="text-[var(--muted-foreground)] leading-relaxed">${txBlock(st.noteTr, st.noteZh)}</p>
+                  </div>
+                ` : ''}
+              </button>
+            `;
+          });
+          stepsList.innerHTML = html;
+          stepsList.querySelectorAll('.step-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+              jumpToStep(Number(btn.getAttribute('data-idx')));
+            });
+          });
+        }
+
+        stepRange.max = Math.max(0, stops.length - 1);
+        stepRange.value = Math.min(state.stepIdx, Math.max(0, stops.length - 1));
+        stepCounter.textContent = `${tx('Adım', '步驟')} ${state.stepIdx + 1} / ${stops.length}`;
+      }
+
+      function renderGemlikCards() {
+        let html = '';
+        GEMLIK_OPTIONS.forEach(opt => {
+          const active = opt.id === state.gemlikId;
+          html += `
+            <button data-gemlik="${opt.id}" class="gemlik-opt w-full text-left p-3 rounded-xl border transition cursor-pointer ${active ? 'bg-[var(--accent)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:bg-[var(--accent)]/60'}">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold px-2 py-0.5 rounded-md ${opt.badgeStyle === 'success' ? 'bg-[var(--success)] text-white' : 'bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]'}">${tx(opt.badgeTr, opt.badgeZh)}</span>
+                <span class="text-sm font-mono font-bold">${tx(opt.totalCost, opt.totalCostZh)}</span>
+              </div>
+              <div class="text-sm font-bold mt-1.5">${txBlock(opt.titleTr, opt.titleZh)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${txBlock(opt.breakdownTr, opt.breakdownZh)}</div>
+              <div class="text-xs mt-1.5 space-y-1">
+                <div><strong>${tx('Valiz', '行李')}:</strong> <span class="text-[var(--muted-foreground)]">${tx(opt.luggageTr, opt.luggageZh)}</span></div>
+                <div><strong>${tx('Artı', '優點')}:</strong> <span class="text-[var(--muted-foreground)]">${tx(opt.prosTr, opt.prosZh)}</span></div>
+                <div><strong>${tx('Eksi', '缺點')}:</strong> <span class="text-[var(--muted-foreground)]">${tx(opt.consTr, opt.consZh)}</span></div>
+              </div>
+            </button>
+          `;
+        });
+        gemlikCards.innerHTML = html;
+        gemlikCards.querySelectorAll('.gemlik-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.gemlikId = btn.getAttribute('data-gemlik');
+            state.stepIdx = 0;
+            state.legProgress = 1;
+            stopPlay();
+            renderAll();
+            if (state.autoFollow) focusCameraOnStop(getActiveStops()[0]);
+          });
+        });
+      }
+
+      function updateToggleStyles() {
+        document.querySelectorAll('.lang-btn').forEach(b => {
+          const active = b.getAttribute('data-lang') === state.lang;
+          b.style.background = active ? 'var(--primary)' : 'transparent';
+          b.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const active = b.getAttribute('data-tab') === state.tab;
+          b.style.background = active ? 'var(--primary)' : 'var(--background)';
+          b.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+          b.style.border = active ? '1px solid var(--primary)' : '1px solid var(--border)';
+        });
+
+        document.querySelectorAll('.dinner-btn').forEach(b => {
+          const active = b.getAttribute('data-dinner') === state.dinner;
+          b.style.background = active ? 'var(--primary)' : 'transparent';
+          b.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+        });
+
+        document.querySelectorAll('.dinner-card').forEach(b => {
+          const active = b.getAttribute('data-dinner') === state.dinner;
+          b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+          b.style.background = active ? 'var(--accent)' : 'var(--card)';
+        });
+
+        playBtn.style.background = 'var(--primary)';
+        playBtn.style.color = 'var(--primary-foreground)';
+        playBtn.textContent = state.isPlaying ? tx('⏸ Duraklat', '⏸ 暫停') : tx('▶ Oynat', '▶ 播放');
+
+        autoFollowBtn.style.background = state.autoFollow ? 'var(--primary)' : 'var(--background)';
+        autoFollowBtn.style.color = state.autoFollow ? 'var(--primary-foreground)' : 'var(--foreground)';
+        autoFollowBtn.textContent = state.autoFollow ? tx('Kamera Takibi: Açık', '自動跟隨：開') : tx('Kamera Takibi: Kapalı', '自動跟隨：關');
+      }
+
+      function renderAll() {
+        renderStaticTexts();
+        renderBaseMap();
+        renderRoutes();
+        renderGeoLabels();
+        renderStopsAndCallouts();
+        renderTraveler();
+        updateOverlayCard();
+        updateRightPanel();
+        updateToggleStyles();
+        updateScaleBar();
+      }
+
+      // =========================================================================
+      // 12. ANIMATION & PLAYBACK ENGINE
+      // =========================================================================
+      function stopPlay() {
+        state.isPlaying = false;
+        if (animRaf) cancelAnimationFrame(animRaf);
+        animRaf = null;
+        updateToggleStyles();
+      }
+
+      function startPlay() {
+        const stops = getActiveStops();
+        if (state.stepIdx >= stops.length - 1 && state.legProgress >= 1) {
+          state.stepIdx = 0;
+          state.legProgress = 0;
+        } else if (state.legProgress >= 1) {
+          if (state.stepIdx < stops.length - 1) {
+            state.stepIdx += 1;
+            state.legProgress = 0;
+          }
+        }
+        state.isPlaying = true;
+        updateToggleStyles();
+        updateRightPanel();
+        updateOverlayCard();
+        if (state.autoFollow) focusCameraOnStop(stops[state.stepIdx]);
+        lastTs = performance.now();
+        animRaf = requestAnimationFrame(tick);
+      }
+
+      function tick(ts) {
+        if (!state.isPlaying) return;
+        const dt = Math.min(0.08, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        const stops = getActiveStops();
+        const cur = stops[state.stepIdx];
+        if (!cur) { stopPlay(); return; }
+
+        const durSec = (cur.mode === 'ferry' ? 2.4 : 1.7) / state.speed;
+        state.legProgress += dt / durSec;
+
+        if (state.legProgress >= 1) {
+          state.legProgress = 1;
+          renderRoutes();
+          renderTraveler();
+          renderStopsAndCallouts();
+          updateOverlayCard();
+
+          if (state.stepIdx < stops.length - 1) {
+            setTimeout(() => {
+              if (!state.isPlaying) return;
+              state.stepIdx += 1;
+              state.legProgress = 0;
+              updateRightPanel();
+              updateOverlayCard();
+              if (state.autoFollow) focusCameraOnStop(stops[state.stepIdx]);
+              lastTs = performance.now();
+              animRaf = requestAnimationFrame(tick);
+            }, 650 / state.speed);
+            return;
+          } else {
+            stopPlay();
+            return;
+          }
+        }
+
+        renderRoutes();
+        renderTraveler();
+        animRaf = requestAnimationFrame(tick);
+      }
+
+      function jumpToStep(idx) {
+        const stops = getActiveStops();
+        state.stepIdx = Math.max(0, Math.min(stops.length - 1, idx));
+        state.legProgress = 1;
+        stopPlay();
+        renderRoutes();
+        renderStopsAndCallouts();
+        renderTraveler();
+        updateOverlayCard();
+        updateRightPanel();
+        if (state.autoFollow) focusCameraOnStop(stops[state.stepIdx]);
+      }
+
+      // =========================================================================
+      // 13. PAN & ZOOM INTERACTIONS
+      // =========================================================================
+      let isDragging = false;
+      let dragStart = { x: 0, y: 0 };
+      let vbStart = { x: 0, y: 0 };
+
+      mapStage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.stop-pin')) return;
+        isDragging = true;
+        dragStart = { x: e.clientX, y: e.clientY };
+        vbStart = { x: state.vb.x, y: state.vb.y };
+        if (camRaf) cancelAnimationFrame(camRaf);
+        mapStage.setPointerCapture(e.pointerId);
+      });
+
+      mapStage.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const rect = svg.getBoundingClientRect();
+        const dx = (e.clientX - dragStart.x) * (state.vb.w / rect.width);
+        const dy = (e.clientY - dragStart.y) * (state.vb.h / rect.height);
+        state.vb.x = Math.max(0, Math.min(900 - state.vb.w, vbStart.x - dx));
+        state.vb.y = Math.max(0, Math.min(900 - state.vb.h, vbStart.y - dy));
+        applyViewBox();
+      });
+
+      mapStage.addEventListener('pointerup', () => { isDragging = false; });
+      mapStage.addEventListener('pointercancel', () => { isDragging = false; });
+
+      function zoomBy(factor, clientX, clientY) {
+        const rect = svg.getBoundingClientRect();
+        const rx = clientX !== undefined ? (clientX - rect.left) / rect.width : 0.5;
+        const ry = clientY !== undefined ? (clientY - rect.top) / rect.height : 0.5;
+        const newW = Math.max(180, Math.min(900, state.vb.w * factor));
+        const cx = state.vb.x + rx * state.vb.w;
+        const cy = state.vb.y + ry * state.vb.h;
+        const x = Math.max(0, Math.min(900 - newW, cx - rx * newW));
+        const y = Math.max(0, Math.min(900 - newW, cy - ry * newW));
+        animateCameraTo({ x, y, w: newW, h: newW });
+      }
+
+      mapStage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomBy(e.deltaY > 0 ? 1.18 : 0.84, e.clientX, e.clientY);
+      }, { passive: false });
+
+      // =========================================================================
+      // 14. EVENT BINDINGS
+      // =========================================================================
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.lang = btn.getAttribute('data-lang');
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tab = btn.getAttribute('data-tab');
+          state.stepIdx = 0;
+          state.legProgress = 1;
+          stopPlay();
+          renderAll();
+          if (state.tab === 'all' || state.tab === 'gemlik' || state.tab === 'budget') {
+            animateCameraTo(PRESETS.full);
+          } else if (state.tab === 'day1') {
+            animateCameraTo(PRESETS.oldcity);
+          } else if (state.tab === 'day2') {
+            animateCameraTo(PRESETS.bosphorus);
+          } else if (state.tab === 'day3') {
+            animateCameraTo(PRESETS.full);
+          }
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.getAttribute('data-preset')];
+          if (p) animateCameraTo(p);
+        });
+      });
+
+      document.querySelectorAll('[data-dinner]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dinner = btn.getAttribute('data-dinner');
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('[data-bhotel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.budget.hotelArea = btn.getAttribute('data-bhotel');
+          renderBudgetPanel();
+        });
+      });
+      document.querySelectorAll('[data-btier]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.budget.hotelTier = btn.getAttribute('data-btier');
+          renderBudgetPanel();
+        });
+      });
+      document.querySelectorAll('[data-blunch]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.budget.lunch = btn.getAttribute('data-blunch');
+          renderBudgetPanel();
+        });
+      });
+      document.querySelectorAll('[data-bdinner]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.budget.dinnerOpt = btn.getAttribute('data-bdinner');
+          renderBudgetPanel();
+        });
+      });
+      document.querySelectorAll('[data-bgemlik]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.budget.gemlik = btn.getAttribute('data-bgemlik');
+          renderBudgetPanel();
+        });
+      });
+
+      playBtn.addEventListener('click', () => {
+        if (state.isPlaying) stopPlay();
+        else startPlay();
+      });
+
+      prevBtn.addEventListener('click', () => jumpToStep(state.stepIdx - 1));
+      nextBtn.addEventListener('click', () => jumpToStep(state.stepIdx + 1));
+      replayBtn.addEventListener('click', () => {
+        state.stepIdx = 0;
+        state.legProgress = 0;
+        startPlay();
+      });
+
+      speedBtn.addEventListener('click', () => {
+        state.speed = state.speed === 1 ? 2 : 1;
+        speedBtn.textContent = state.speed + 'x';
+      });
+
+      stepRange.addEventListener('input', (e) => {
+        jumpToStep(Number(e.target.value));
+      });
+
+      autoFollowBtn.addEventListener('click', () => {
+        state.autoFollow = !state.autoFollow;
+        updateToggleStyles();
+        if (state.autoFollow) focusCameraOnStop(getActiveStops()[state.stepIdx]);
+      });
+
+      document.getElementById('zoomInBtn').addEventListener('click', () => zoomBy(0.76));
+      document.getElementById('zoomOutBtn').addEventListener('click', () => zoomBy(1.32));
+
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
+      window.addEventListener('resize', () => {
+        updateScaleBar();
+        renderGeoLabels();
+        renderStopsAndCallouts();
+        renderTraveler();
+      });
+
+      // Init
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
